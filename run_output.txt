@@ -1,0 +1,30 @@
+Synthetic data: 3 products, made-up numbers.
+
+Case 1 is DCP: True
+  status=optimal  prices=[16.855 15.267 17.631]  revenue=2447.77  demand=[58.275 49.801 40.   ]
+
+Case 2 is DCP: False (CVXPY refuses to solve it as a convex problem)
+  CVXPY error: Problem does not follow DCP rules. Specifically:
+  SLSQP multistart (200 feasible runs): best revenue=3419.40 at prices=[30.    14.261 40.   ]
+  distinct local revenues found (rounded to 0.1): [3419.4]
+  demand at best point=[46.37  46.45  34.148]
+
+Case 3 is DCP: True
+  status=optimal  prices=[22.997 20.226 34.759]  revenue=3178.75  demand=[51.581 41.953 32.913]
+
+=== Hessian check of the REVENUE function ===
+Case 1: H = -(B+B^T) is constant. Eigenvalues: [-6.631 -4.579 -3.79 ]
+  all < 0  ->  revenue is strictly concave, so -revenue is convex.
+Case 2: H = -(B+B^T) + diag(6 c p) depends on p. Checked at 4 points in the price box.
+  largest eigenvalue seen: 2.28 at p = [30. 35. 40.]  ->  H is not negative definite,
+  so revenue is neither concave nor convex there. Maximizing it is NOT a convex problem.
+Case 3: H = -(B3+B3^T) is constant again. Eigenvalues: [-4.064 -1.943 -1.077]
+  all < 0  ->  concave again.
+
+Saved plots to images/.
+
+Summary table (synthetic data)
+case                        prices                             revenue
+1 original (convex)         [16.86 15.27 17.63]                2447.77
+2 non-convex (local best)   [30.   14.26 40.  ]                3419.40
+3 restored convex           [23.   20.23 34.76]                3178.75
