@@ -1,80 +1,88 @@
 # Pricing Optimization with CVXPY
 
 Project 1 ("Pricing Optimization") from the convex optimization project ideas.
-We choose prices for 3 products to maximize revenue, check when that problem is convex, break convexity on purpose, then restore it.
+We choose prices for 3 products to maximize revenue, check when that problem is convex, break convexity on purpose, then get a convex model back (as an approximation).
 
 **All data is synthetic.** The demand numbers, costs and capacities are made up for this exercise. The results say nothing about a real business.
 
 ## Run
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.txt     # versions pinned to the ones used for the results below
 python pricing_optimization.py
 ```
 
-It prints the results and writes the plots to `images/`. The console output of one run is in `run_output.txt`.
+It prints everything below and writes the plots to `images/`. The console output of one run is in `run_output.txt`.
 
 ## Setup
 
-Products: Basic, Standard, Premium. Prices `p` (3 numbers). Demand of each product depends on all prices (small positive cross effects, so the products are substitutes):
+Products: Basic, Standard, Premium. Prices `p` (3 numbers). Demand of product i:
 
-    d(p) = a - B p          (case 1)
+    d(p) = a - B p                     (case 1)
+
+`B` has the own-price effect on the diagonal (3.0, 2.5, 2.0) and small positive off-diagonal entries (0.1 to 0.5): a higher price of one product lowers demand for the others a little (weak complements, like items bought together).
 
 Objective: maximize total revenue `R(p) = p . d(p)`.
 
-Constraints (same in every case):
-- price between `cost * 1.2` (minimum 20% margin) and a maximum price per product
-- demand at most the production capacity of each product
+Constraints:
+- price between `cost * 1.2` (minimum 20% margin) and a maximum price (30, 35, 40)
+- demand at most the capacity (60, 50, 40 units)
 - demand not negative
 
-## Case 1: original model (convex)
+## Case 1: original model (convex problem)
 
-`R(p) = a.p - p^T B p`. The Hessian is `-(B + B^T)`, a constant matrix. All its eigenvalues are negative (-6.63, -4.58, -3.79), so `R` is strictly concave. Maximizing a concave function over a convex set (box and linear constraints) is a convex problem. Equivalent view: minimizing `-R`, which is convex.
+`R(p) = a.p - p^T B p`. Gradient `a - (B + B^T) p`, Hessian `H = -(B + B^T)` (B is not symmetric, so the transpose is needed). It is constant. Its eigenvalues are -6.63, -4.58, -3.79, all negative, so `R` is strictly concave. Maximizing a concave function over a convex set is a convex problem (equivalently, `-R` is convex). The revenue function is concave, not convex; the optimization problem is the convex one.
 
-Note on wording: the revenue function itself is concave, not convex. The optimization problem is convex because we maximize a concave function.
+How CVXPY sees it (DCP): `p^T B p = p^T B_sym p`, and `quad_form(p, B_sym)` with a PSD matrix is convex, so its negative is concave. Adding the affine term `a.p` keeps it concave, and the constraints are affine. CVXPY checks that `B_sym` is PSD itself (no `psd_wrap`). `problem.is_dcp()` is `True`. Note that the naive form `sum(p * (a - B p))` is **not** DCP even though the math is the same: DCP only checks how the expression is written, the Hessian is the real proof.
 
-CVXPY confirms it: `problem.is_dcp()` is `True`, and it solves with the default solver.
-
-Result (synthetic): prices 16.86, 15.27, 17.63, revenue 2447.77. Only the Premium capacity (40 units) is active; demand is 58.3, 49.8 and 40.0.
+Result (synthetic): prices 16.86, 15.27, 17.63, revenue 2447.77. Active constraint: Premium capacity (demand 40.0). Standard demand is 49.8 of 50, nearly binding.
 
 ## Case 2: non-convex modification
 
-We add a quadratic term to demand: `d(p) = a - B p + c * p^2` (elementwise). Meaning in the story: demand curls up at high prices, like a prestige effect. This is a modelling choice made to break convexity, not a claim about real customers.
+Demand gets a quadratic term, `d(p) = a - B p + c * p^2` (elementwise, c = 0.035, 0.03, 0.025). The decline of demand with the own price flattens at high prices. Demand is still non-increasing in the own price inside the price box; the term is a modelling choice made to break convexity, not a claim about real customers.
 
-Revenue now has a cubic term `c * p^3`. The Hessian is `-(B + B^T) + diag(6 c p)`. It depends on `p`. At the top of the price box, `p = (30, 35, 40)`, its largest eigenvalue is +2.28, so the Hessian is not negative definite there and `R` is not concave. Maximizing it is not a convex problem.
+Revenue gets a cubic term: `R2(p) = a.p - p^T B p + sum c_i p_i^3`, Hessian `H2(p) = -(B + B^T) + diag(6 c p)`. It depends on `p`.
 
-CVXPY confirms it: `is_dcp()` is `False` and CVXPY refuses to solve it.
+Why `R2` is not concave:
+- `p_max = (30, 35, 40)` is feasible (demand 36, 25.25, 30). Eigenvalues of `H2` there: -0.34, 1.67, 2.28. Mixed signs, so `H2` is indefinite and `R2` is neither concave nor convex near that point.
+- Explicit counterexample (three feasible points): `x = (27.35, 18.27, 39.93)`, `y = (21.80, 34.64, 24.69)`. The chord value `(R2(x)+R2(y))/2` is 3256.1 but `R2` at the midpoint is 3197.4, which is 58.7 lower. For a concave function it could not be lower. The right plot in `images/case2_vs_case3_and_counterexample.png` shows this.
 
-To still get an answer we use a local solver (SciPy SLSQP) from 200 random starts. All feasible runs ended at the same point: prices 30.00, 14.26, 40.00, revenue 3419.40. We did not find a second local optimum in this setup. Because the problem is non-convex there is no guarantee that this is the global maximum.
+What CVXPY says: the problem is not DCP. This is consistent with the Hessian result but it is not a proof (DCP is a sufficient rule set). Also, the constraint `demand >= 0` is not DCP in this case, because `{d >= 0}` is a superlevel set of a convex function and is not convex in general. So the feasible set is not guaranteed to be convex either (in this data the constraint is slack at the optimum).
 
-## Case 3: restored convexity
+To still get an answer we use a local solver (SciPy SLSQP) from 200 random feasible starts. All 200 converged to the same point (largest price difference between runs 0.001): prices 30.00, 14.26, 40.00, revenue 3419.40. A brute-force grid (61^3 prices) agrees: 3419.40 at 30.00, 14.26, 40.00. This is evidence for the global maximum in this setup, not a proof. The non-convexity here is "benign": we did not find a second local optimum. Active constraints: max price Basic and Premium.
 
-We replace the quadratic term by its tangent line around a reference price `p0` (middle of the price range): `c p^2 ~ c (2 p0 p - p0^2)`. Demand is linear again, `d(p) = a3 - B3 p`. The Hessian of revenue is `-(B3 + B3^T)`, eigenvalues -4.06, -1.94, -1.08, so `R` is concave again. `is_dcp()` is `True`. (The script asserts that `B3` is positive definite.)
+## Case 3: convex approximation of case 2
 
-Result (synthetic): prices 23.00, 20.23, 34.76, revenue 3178.75.
+We replace the quadratic term by its tangent line at the reference price `p0` (middle of the price range): `c p^2 ~ c (2 p0 p - p0^2)`. Demand is linear again, `d3(p) = a3 - B3 p` with `a3 = a - c p0^2`, `B3 = B - diag(2 c p0)`. The Hessian of `R3` is `-(B3 + B3^T)`, eigenvalues -4.06, -1.94, -1.08, so `R3` is concave and the problem is DCP. This depends on `p0`: for a `p0` near `p_max`, `B3` would stop being positive definite. The script asserts it.
+
+**This is an approximation, not the same problem made convex.** Exactly, `R2(p) - R3(p) = sum c_i p_i (p_i - p0_i)^2 >= 0`. Also `d3 <= d2` everywhere, so the case 3 capacity constraint is looser than the true one; a case 3 optimum could break the true capacity (here it does not).
+
+How good is it (synthetic data):
+- Case 3 optimum: prices 23.00, 20.23, 34.76. The case 3 model says revenue 3178.75. In the true case 2 model the same prices give 3251.12 (the gap formula gives exactly 72.37).
+- The case 2 optimum gives 3419.40. So using the convex approximation costs 168.28 (4.9%) in true revenue.
+- At the case 2 optimum, the case 3 model is off by 342.69 (3076.71 vs 3419.40).
+
+So the restoration changes the answer clearly. Other ways to keep convexity, not implemented: re-linearize around the current solution until it stops changing (successive convex approximation), restrict the price box to where the Hessian is negative semidefinite, or use a smaller `c`.
 
 ## Plots
 
-`images/price_vs_revenue_3cases.png` shows revenue as the Premium price varies, with the other prices fixed at the optimum of each case:
+`images/price_vs_revenue_3cases.png`: revenue against the Premium price, same slice in all three panels (Basic and Standard fixed at the case 3 optimum), shared y-axis. Grey areas are infeasible (capacity or demand >= 0). The dot is the best feasible point on that slice, not the full 3D optimum. Case 1 is a concave hump (its peak is next to the capacity limit), case 2 rises faster at high prices (not concave), case 3 is a flatter concave hump.
 
 ![3 cases](images/price_vs_revenue_3cases.png)
 
-- Case 1: a clean concave hump.
-- Case 2: the curve bends upward at high prices (the cubic term), so it is not concave, and the best point sits on the upper price bound.
-- Case 3: a concave hump again.
+`images/case2_vs_case3_and_counterexample.png`: left, `R2` and `R3` on the same slice with the gap `sum c p (p - p0)^2` shaded; right, `R2` along the segment between the counterexample points, below the straight line.
 
-Also: `images/overlay.png` (the three curves together) and `images/case2_surface.png` (revenue surface over two prices for case 2).
+![case 2 vs 3](images/case2_vs_case3_and_counterexample.png)
 
-## Insights and limits
+## Limits
 
-- Convexity is a property of the model, not of "pricing" in general. One extra term in the demand function was enough to lose it.
-- When the problem is convex, CVXPY gives a global optimum and can check `is_dcp()` for us. In the non-convex case we only get local optima from a heuristic search.
-- Revenue values of the three cases are not comparable with each other: each case uses a different demand model.
-- Limits: synthetic data, only 3 products, linear demand in case 1, and no real price elasticity estimate.
+- Synthetic data, only 3 products, no real price elasticity estimate.
+- Cost only sets the minimum price. A profit objective `(p - cost) . d` would have the same Hessian.
+- Case 2 has one local optimum in this setup, so the non-convexity does not produce competing solutions here.
 
 ## Files
 
 - `pricing_optimization.py` all code
-- `requirements.txt`
+- `requirements.txt` pinned versions
 - `run_output.txt` console output of one run
 - `images/` plots
