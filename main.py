@@ -1,0 +1,58 @@
+"""Main runner (member 6): runs the three cases, the checks and the plots, prints the summary.
+
+Run from the repo root:  python main.py
+
+Pricing Optimization with CVXPY. Three cases:
+  1. Original: linear demand. Revenue is concave, so maximizing it is a convex problem.
+  2. Non-convex: a quadratic term is added to demand. Revenue gets a cubic term and an
+     indefinite Hessian.
+  3. Restored convex: the quadratic term is replaced by its tangent line at a reference
+     price p0. This is an APPROXIMATION of case 2, not the same problem.
+
+ALL DATA IS SYNTHETIC. The numbers are made up for the exercise and do not come from a real shop.
+"""
+import numpy as np
+from pricing.data_model import active_constraints, demand_1, demand_2, demand_3
+from pricing.case1_convex import solve_case1
+from pricing.case2_nonconvex import try_case2_in_cvxpy, solve_case2_multistart, grid_check_case2
+from pricing.case3_restored import solve_case3, validate_case3
+from pricing.checks import check_convexity
+from pricing.plots import make_plots
+
+
+def main():
+    print("Synthetic data: 3 products, made-up numbers.\n")
+    p1, r1, s1 = solve_case1()
+    print(f"  status={s1}  prices={p1}  revenue={r1:.2f}  demand={demand_1(p1)}")
+    print("  active constraints:", active_constraints(p1, demand_1), "\n")
+
+    try_case2_in_cvxpy()
+    found, n_fail = solve_case2_multistart()
+    r2, p2 = found[0]
+    spread = max(np.max(np.abs(x - p2)) for _, x in found)
+    print(f"  SLSQP multistart: {len(found)} feasible converged runs, {n_fail} rejected")
+    print(f"  best revenue={r2:.2f} at prices={p2}; largest price difference between runs = {spread:.3f}")
+    print(f"  demand at best point={demand_2(p2)}  (d >= 0 is slack: {bool(np.all(demand_2(p2) > 1e-3))})")
+    print("  active constraints:", active_constraints(p2, demand_2))
+    rg, pg = grid_check_case2()
+    print(f"  grid check (61^3 points): best revenue={rg:.2f} at prices={pg}\n")
+
+    p3, r3, s3 = solve_case3()
+    print(f"  status={s3}  prices={p3}  revenue(model 3)={r3:.2f}  demand={demand_3(p3)}")
+    print("  active constraints:", active_constraints(p3, demand_3))
+
+    cx, cy = check_convexity(p2)
+    true3 = validate_case3(p2, r2, p3, r3)
+    make_plots(p1, p2, p3, cx, cy)
+    print("\nSaved plots to images/.")
+
+    print("\nSummary (synthetic data)")
+    print(f"{'case':44s}{'prices':26s}{'revenue':>9s}")
+    print(f"{'1 original (own model)':44s}{str(p1.round(2)):26s}{r1:9.2f}")
+    print(f"{'2 non-convex, local best (true model)':44s}{str(p2.round(2)):26s}{r2:9.2f}")
+    print(f"{'3 restored, model value':44s}{str(p3.round(2)):26s}{r3:9.2f}")
+    print(f"{'3 restored, prices evaluated in true model 2':44s}{str(p3.round(2)):26s}{true3:9.2f}")
+
+
+if __name__ == "__main__":
+    main()

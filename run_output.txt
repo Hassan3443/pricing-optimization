@@ -23,6 +23,7 @@ Case 2 objective and constraints in CVXPY:
   grid check (61^3 points): best revenue=3419.40 at prices=[30.    14.257 40.   ]
 
 Case 3 is DCP: True
+Polishing not needed - no active set detected at optimal point
   status=optimal  prices=[22.997 20.226 34.759]  revenue(model 3)=3178.75  demand=[51.581 41.953 32.913]
   active constraints: ['none']
 

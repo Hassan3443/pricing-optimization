@@ -9,7 +9,7 @@ We choose prices for 3 products to maximize revenue, check when that problem is 
 
 ```bash
 pip install -r requirements.txt     # versions pinned to the ones used for the results below
-python pricing_optimization.py
+python main.py
 ```
 
 It prints everything below and writes the plots to `images/`. The console output of one run is in `run_output.txt`.
@@ -80,9 +80,41 @@ So the restoration changes the answer clearly. Other ways to keep convexity, not
 - Cost only sets the minimum price. For cases 1 and 3 (linear demand) a profit objective `(p - cost) . d` has the same Hessian, because `cost . d` is affine in `p`. In case 2 it changes the diagonal by `-2 c_i cost_i`.
 - In case 2 we found only one local optimum, so the non-convexity does not produce competing solutions here.
 
+## Project structure and team split
+
+The code is split into 6 parts, one per teammate. Each part is one file with one clear job. Names in the last column are slots to fill in.
+
+| # | File | What it does | Owner |
+|---|------|--------------|-------|
+| 1 | `pricing/data_model.py` | Synthetic data, demand and revenue functions for the 3 cases, Hessians, feasibility check | _name_ |
+| 2 | `pricing/case1_convex.py` | Case 1: the convex model in CVXPY (DCP check, solve) | _name_ |
+| 3 | `pricing/case2_nonconvex.py` | Case 2: CVXPY refusal, SLSQP multistart, grid check | _name_ |
+| 4 | `pricing/case3_restored.py` | Case 3: tangent-line approximation, solve, validation against case 2 | _name_ |
+| 5 | `pricing/checks.py` | Hessian eigenvalues and the concavity counterexample | _name_ |
+| 6 | `main.py` and `pricing/plots.py` | Runner that prints the results and summary, plus the plots | _name_ |
+
+```
+main.py                      # run this
+pricing/
+  data_model.py              # 1
+  case1_convex.py            # 2
+  case2_nonconvex.py         # 3
+  case3_restored.py          # 4
+  checks.py                  # 5
+  plots.py                   # 6
+images/                      # plots
+run_output.txt               # console output of one run
+requirements.txt
+```
+
+Parts 2 to 5 import only from `data_model.py` (and `checks.py` and `main.py` are the only ones that combine results), so each person can work on one file without touching the others. If you change a number in `data_model.py`, rerun `python main.py` and update the results in this README.
+
+The split changed no results: case 2 revenue 3419.40 (grid check 3419.40), case 3 prices in the true model 3251.12, as before. The console output now has one extra line from the solver ("Polishing not needed ...") that was already printed by the old single file with the pinned versions.
+
 ## Files
 
-- `pricing_optimization.py` all code
+- `main.py` entry point
+- `pricing/` the 6 code parts (see above)
 - `requirements.txt` pinned versions
 - `run_output.txt` console output of one run
 - `images/` plots
