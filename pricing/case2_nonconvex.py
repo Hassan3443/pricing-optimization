@@ -23,7 +23,8 @@ def try_case2_in_cvxpy():
     print("  so d2 is non-increasing in every price on the box and smallest at p_max:", demand_2(p_max))
     print("  -> d >= 0 is redundant on the box, the feasible set is box AND {d2 <= capacity} (convex).")
     print("  The non-convexity of case 2 is entirely in the objective.")
-    slopes_ok = bool(np.all(-np.diag(B) + 2 * c * p_max <= 1e-12) and np.all(demand_2(p_max) > 0))
+    offdiag_ok = bool(np.all(B - np.diag(np.diag(B)) >= 0))
+    slopes_ok = offdiag_ok and bool(np.all(-np.diag(B) + 2 * c * p_max <= 1e-12) and np.all(demand_2(p_max) > 0))
     assert slopes_ok, "demand >= 0 redundancy check failed"
     try:
         prob.solve()
@@ -31,19 +32,23 @@ def try_case2_in_cvxpy():
         print("  CVXPY refuses to solve it:", " ".join(str(e).split())[:110], "...")
 
 
-def solve_case2_multistart(n_starts=200, seed=0):
+def solve_case2_multistart(n_starts=200, seed=0, pmax=None):
     """Local solver (SLSQP) from many random feasible starts. No guarantee of the global maximum."""
     rng = np.random.default_rng(seed)
     cons = [{"type": "ineq", "fun": lambda p: capacity - demand_2(p)},
             {"type": "ineq", "fun": lambda p: demand_2(p)}]
-    bounds = list(zip(p_min, p_max))
+    hi = p_max if pmax is None else np.full(3, pmax)
+    bounds = list(zip(p_min, hi))
     found, n_fail = [], 0
     for _ in range(n_starts):
-        x0 = rng.uniform(p_min, p_max)
+        x0 = rng.uniform(p_min, hi)
         for _ in range(500):  # draw until the start is feasible
             if feasible(x0, demand_2):
                 break
-            x0 = rng.uniform(p_min, p_max)
+            x0 = rng.uniform(p_min, hi)
+        else:
+            n_fail += 1  # no feasible start found: counted as rejected
+            continue
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)  # SLSQP clips to bounds, harmless
             r = minimize(lambda p: -revenue_2(p), x0, bounds=bounds, constraints=cons, method="SLSQP")

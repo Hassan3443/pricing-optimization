@@ -1,0 +1,17 @@
+Fit on all 53 weeks (price in imputed weeks is carried forward):
+  Retrospot: a=70.93 B_ii=31.78 R2=0.171 zero crossing a/B_ii=2.23
+  Boudoir: a=77.76 B_ii=43.46 R2=0.132 zero crossing a/B_ii=1.79
+  Swallow: a=59.62 B_ii=31.98 R2=0.116 zero crossing a/B_ii=1.86
+Sensitivity: fit only on weeks with a sale (observed prices only):
+  Retrospot: weeks=49 a=72.80 B_ii=31.88 R2=0.168
+  Boudoir: weeks=46 a=81.55 B_ii=46.22 R2=0.121
+  Swallow: weeks=45 a=62.32 B_ii=32.97 R2=0.103
+Correlation between the weekly prices: Retrospot-Boudoir 0.62, Retrospot-Swallow 0.65, Boudoir-Swallow 0.73
+Observed mean weekly quantity and revenue per list price level (all weeks, imputed included):
+  Retrospot: price 0.39: 22 weeks, mean qty 67.6, mean revenue 26.4; price 1.25: 17 weeks, mean qty 11.2, mean revenue 14.0; price 2.46: 13 weeks, mean qty 2.8, mean revenue 7.0; price 2.51: 1 weeks, mean qty 1.0, mean revenue 2.5
+  Boudoir: price 0.39: 24 weeks, mean qty 71.4, mean revenue 27.9; price 1.25: 23 weeks, mean qty 4.5, mean revenue 5.7; price 2.46: 6 weeks, mean qty 1.0, mean revenue 2.5
+  Swallow: price 0.39: 24 weeks, mean qty 55.6, mean revenue 21.7; price 1.25: 22 weeks, mean qty 4.0, mean revenue 4.9; price 2.46: 6 weeks, mean qty 1.2, mean revenue 2.9; price 2.51: 1 weeks, mean qty 1.0, mean revenue 2.5
+  product stock_code  base_demand_a  unit_cost  min_markup  max_price  capacity  quad_term_c  B_to_Retrospot  B_to_Boudoir  B_to_Swallow
+Retrospot      22094          70.93      0.325         0.2        2.0      80.0        6.356          31.780         1.589         1.589
+  Boudoir      22098          77.76      0.325         0.2        2.0      78.0        7.605           2.173        43.460         2.173
+  Swallow      22097          59.62      0.325         0.2        2.0      54.0        4.797           1.599         1.599        31.980

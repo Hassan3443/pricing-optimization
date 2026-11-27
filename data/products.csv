@@ -1,4 +1,4 @@
-product,stock_code,base_demand_a,unit_cost,min_margin,max_price,capacity,quad_term_c,B_to_Retrospot,B_to_Boudoir,B_to_Swallow
+product,stock_code,base_demand_a,unit_cost,min_markup,max_price,capacity,quad_term_c,B_to_Retrospot,B_to_Boudoir,B_to_Swallow
 Retrospot,22094,70.93,0.325,0.2,2.0,80.0,6.356,31.78,1.589,1.589
 Boudoir,22098,77.76,0.325,0.2,2.0,78.0,7.605,2.173,43.46,2.173
 Swallow,22097,59.62,0.325,0.2,2.0,54.0,4.797,1.599,1.599,31.98

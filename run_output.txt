@@ -37,15 +37,18 @@ Case 2: H(p) = -(B+B^T) + diag(6 c p) depends on p.
   mixed signs -> indefinite at p_max. By continuity the same holds at nearby points, and points just
   below p_max are interior and feasible (capacity slack), so H2 is not negative semidefinite on a set
   with non-empty interior: R2 is not concave on the feasible set.
+  (Only non-concavity is claimed. Quasi-concavity is not ruled out.)
   Explicit counterexample to concavity (all three points feasible):
-    x = [2.    1.625 1.306]  R2 = 115.3
-    y = [1.363 1.944 1.351]  R2 = 104.8
-    chord value (R2(x)+R2(y))/2 = 110.0, R2(midpoint) = 109.9
-    midpoint is 0.2 BELOW the chord, so R2 is not concave.
+    x = [2.    1.625 1.306]  R2 = 115.263
+    y = [1.363 1.944 1.351]  R2 = 104.789
+    chord value (R2(x)+R2(y))/2 = 110.026, R2(midpoint) = 109.874
+    midpoint is 0.152 BELOW the chord, so R2 is not concave.
 Case 3: H = -(B3+B3^T), constant. Eigenvalues: [-52.962 -40.081 -31.733]
-  all < 0  ->  R3 is concave. This depends on p0: a p0 near p_max would break it (the assert checks it).
+  all < 0  ->  R3 is concave. This holds while 2 c_i p0_i < B_ii for every i (an assert checks it); it is not about p0 being near p_max.
 
 === Case 3 is an approximation of case 2 ===
+Case 3 problem has the d3 >= 0 constraint, which is tighter than d2 >= 0 (d3 <= d2), and a looser capacity
+  constraint, so its feasible set differs from case 2 in both directions.
 Identity: R2(p) - R3(p) = sum_i c_i p_i (p_i - p0_i)^2  (exact; >= 0 needs p_i >= 0, true on the box)
   R3 <= R2 pointwise does not order the optimal values (the feasible sets differ).
   check at p3: R2 - R3 = 2.16  formula = 2.16
@@ -57,15 +60,19 @@ Identity: R2(p) - R3(p) = sum_i c_i p_i (p_i - p0_i)^2  (exact; >= 0 needs p_i >
   a case-3 optimum could violate the true capacity. Here it does not.
 
 === Convex hull of the real data points ===
-Data: 53 weekly observations (UCI Online Retail, UK, tissue boxes). Hulls use the distinct points.
-  Retrospot: 40 distinct (price, quantity) points, 5 hull vertices, hull area 461.3, price 0.39 to 2.51, weekly quantity 0 to 435
-  Boudoir: 36 distinct (price, quantity) points, 5 hull vertices, hull area 433.8, price 0.39 to 2.46, weekly quantity 0 to 418
-  Swallow: 31 distinct (price, quantity) points, 5 hull vertices, hull area 423.5, price 0.39 to 2.51, weekly quantity 0 to 399
-  Price vectors: 11 distinct weekly combinations of the 3 prices, 8 hull vertices, hull volume 3.838
+Data: 53 weekly observations (UCI Online Retail, UK, tissue boxes). 2D hulls use weeks with a sale only,
+  distinct points. The test is weak (see the module note): the 2D hulls are wide and contain near-zero quantities.
+  Retrospot: 49 weeks with a sale, 38 distinct (price, quantity) points, 4 hull vertices, price 0.39 to 2.51, weekly quantity 1 to 435
+  Boudoir: 46 weeks with a sale, 34 distinct (price, quantity) points, 5 hull vertices, price 0.39 to 2.46, weekly quantity 1 to 418
+  Swallow: 45 weeks with a sale, 29 distinct (price, quantity) points, 3 hull vertices, price 0.39 to 2.51, weekly quantity 1 to 399
+  Price vectors (weeks where all 3 products sold: 38): 7 distinct combinations, 5 hull vertices
   Is each model solution inside the data hull?
     case 1: price vector inside 3D price hull: True; (price, demand) inside 2D hull per product: Retrospot True, Boudoir True, Swallow True
     case 2: price vector inside 3D price hull: True; (price, demand) inside 2D hull per product: Retrospot True, Boudoir True, Swallow True
     case 3: price vector inside 3D price hull: True; (price, demand) inside 2D hull per product: Retrospot True, Boudoir True, Swallow True
+Polishing not needed - no active set detected at optimal point
+  Case 3 re-solved inside the 3D price hull (convex trust region): status=optimal prices=[1.636 1.123 1.056] model revenue=115.99
+  Same prices as without the hull: True. The hull constraint is INACTIVE.
 
 Saved plots to images/.
 
@@ -75,3 +82,5 @@ case                                        prices                      revenue
 2 non-convex, local best (true model)       [2.   1.06 0.99]             122.33
 3 restored, model value                     [1.64 1.12 1.06]             115.99
 3 restored, prices evaluated in true model 2[1.64 1.12 1.06]             118.15
+Revenue in case 1 and case 2 comes from different demand models, so those two numbers are not comparable.
+Case 1 prices are model output from a linear fit (R2 0.12 to 0.17), not a pricing recommendation. See README Limits.

@@ -1,0 +1,5 @@
+Case 2 (SLSQP multistart, 100 starts) for different maximum prices:
+  p_max 1.5: prices [1.5  1.11 1.03] revenue 116.73  demand [34.2 33.5 27.6]  (100 runs ok, 0 rejected)
+  p_max 1.8: prices [1.8  1.08 1.01] revenue 119.96  demand [31.  33.6 27.7]  (100 runs ok, 0 rejected)
+  p_max 2.0: prices [2.   1.06 0.99] revenue 122.33  demand [29.5 33.7 27.7]  (100 runs ok, 0 rejected)
+  p_max 2.2: prices [2.2  1.04 0.97] revenue 125.23  demand [28.6 33.8 27.8]  (100 runs ok, 0 rejected)

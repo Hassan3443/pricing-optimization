@@ -6,9 +6,14 @@ We choose prices for 3 products to maximize revenue, check when that problem is 
 ## Data: what is real and what is assumed
 
 **Real data.** UCI "Online Retail" dataset: real transactions of a UK online gift retailer, 01/12/2010 to 09/12/2011 (541,909 rows).
-Chen, D. (2015). Online Retail [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5BW33 (page: https://archive.ics.uci.edu/dataset/352/online+retail). Reuse: cite it as above. The UCI page text I checked does not state a license; some third-party pages call it CC BY 4.0, which I did not confirm. The raw 23 MB file is not in this repo.
+Chen, D. (2015). Online Retail [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5BW33 (page: https://archive.ics.uci.edu/dataset/352/online+retail). License: CC BY 4.0 (stated on the UCI page, checked 27 Nov 2026), so cite it as above. The raw 23 MB file is not in this repo.
 
-From it we built `data/weekly_prices_quantities.csv` (`prepare_data.py`): 53 weeks, 3 products of one family (tissue boxes: Retrospot 22094, Boudoir 22098, Swallow 22097; the three with the most selling weeks, 49, 46 and 45 of 53). UK customers only, cancellations removed. Weekly list price = most common unit price in that week, weekly quantity = units sold. The list price takes only 3 to 4 values (0.39, 1.25, 2.46, 2.51 GBP).
+From it we built `data/weekly_prices_quantities.csv` (`prepare_data.py`): 53 weeks, 3 products of one family (tissue boxes: Retrospot 22094, Boudoir 22098, Swallow 22097; the three with the most selling weeks, 49, 46 and 45 of 53). UK customers only, cancellations removed. Weekly list price = most common unit price in that week (ties go to the smaller price), weekly quantity = units sold. The list price takes only 4 values (0.39, 1.25, 2.46, 2.51 GBP), and no price between 1.25 and 2.46 was ever observed.
+
+Data caveats (all in `prepare_data.py` and `fit_demand.py`):
+- **Imputed prices.** In weeks with no sale there is no observed price. It is carried forward (backward for the first weeks). The columns `sold_*` mark weeks with a sale; 19 of the 159 product-weeks have an imputed price. The fit without them is printed in `fit_output.txt` and is close (B_ii 31.88, 46.22, 32.97 instead of 31.78, 43.46, 31.98). The hulls below use weeks with a sale only.
+- **Partial weeks.** The first and last week are partial (the data starts and ends mid-week).
+- **Selection effect.** The three products were chosen because they sell in the most weeks. They are active products, not a random sample, and the raw file is not in the repo, so the choice is reproducible only from the UCI download.
 
 **Fitted from the data** (`fit_demand.py`, ordinary least squares of weekly quantity on weekly price, one line per product):
 
@@ -18,11 +23,13 @@ From it we built `data/weekly_prices_quantities.csv` (`prepare_data.py`): 53 wee
 | Boudoir | 77.76 | 43.46 | 0.132 |
 | Swallow | 59.62 | 31.98 | 0.116 |
 
-The R^2 is low. Weekly quantity also depends on season (a spike in autumn 2011) and on wholesale buyers, so the slopes are descriptive, not causal price elasticities.
+The R^2 is low (full output in `fit_output.txt`). Weekly quantity also depends on season (a spike in autumn 2011) and on wholesale buyers, so the slopes are descriptive, not causal price elasticities. The three weekly prices are correlated (0.62 to 0.73).
+
+**The linear model is misspecified.** The data is L-shaped, not a line: most weeks sit at 0.39 with large quantities and the rest at 1.25 or above with tiny ones. The mean weekly revenue per observed price level falls with price (Retrospot: 26.4 at 0.39, 14.0 at 1.25, 7.0 at 2.46, see `fit_output.txt`). Price is also tied to time (a price change coincides with the autumn 2011 spike). So the interior optimum of case 1 (prices around 0.8 to 1.0, a range with almost no observations between 0.39 and 1.25) is an artifact of the linear model. **The case 1 prices are model output, not a pricing recommendation.**
 
 **Assumed** (the data does not contain it, or cannot identify it). All are in `data/products.csv` and explained in `fit_demand.py`:
 - Unit cost 0.325 for all, chosen so that the minimum price (cost x 1.2) equals the lowest observed list price, 0.39.
-- Maximum price 2.0 for all. Observed prices go up to 2.51, but only in a few weeks, and above about 2.0 the fitted demand gets close to zero.
+- Maximum price 2.0 for all: a round bound inside the observed range (0.39 to 2.51), nothing more. The fitted own-price lines reach zero demand at a/B_ii = 2.23, 1.79 and 1.86, so for Boudoir and Swallow the constraint demand >= 0 binds before 2.0 in cases 1 and 3. In case 2 it stays redundant. The case 2 optimum keeps the Retrospot price at whatever bound is set (`sensitivity_pmax_output.txt`: revenue 116.73, 119.96, 122.33, 125.23 for a maximum of 1.5, 1.8, 2.0, 2.2), so that result comes from the assumption, not from the data.
 - Capacity 80, 78, 54 units per week: the 90th percentile of the observed weekly quantity, rounded. The data has no stock levels.
 - Cross-price effects: 5% of the product's own slope, small positive (weak complements). The three prices move together (correlation 0.6 to 0.7), so the data cannot separate them.
 - Case 2 quadratic term c = 6.356, 7.605, 4.797 (0.40, 0.35 and 0.30 times B_ii / max price). It is added on purpose to break convexity, as the project asks.
@@ -36,7 +43,7 @@ pip install -r requirements.txt     # versions pinned to the ones used for the r
 python main.py
 ```
 
-It prints everything below and writes the plots to `images/`. The console output of one run is in `run_output.txt`. To rebuild the data: download `Online Retail.xlsx` from the UCI page, then `python prepare_data.py "Online Retail.xlsx"` and `python fit_demand.py`.
+It prints everything below and writes the plots to `images/`. Other scripts: `python fit_demand.py | tee fit_output.txt`, `python sensitivity_pmax.py`, `python tests/test_model.py`. The console output of one run is in `run_output.txt`. To rebuild the data: download `Online Retail.xlsx` from the UCI page, then `python prepare_data.py "Online Retail.xlsx"` and `python fit_demand.py`.
 
 ## Setup
 
@@ -49,7 +56,7 @@ Products: Retrospot, Boudoir, Swallow tissue boxes. Prices `p` (3 numbers). Dema
 Objective: maximize total revenue `R(p) = p . d(p)`.
 
 Constraints:
-- price between `cost * 1.2` = 0.39 (minimum 20% margin) and the maximum price 2.0
+- price between `cost * 1.2` = 0.39 (minimum 20% markup over cost) and the maximum price 2.0
 - demand at most the capacity (80, 78, 54 units)
 - demand not negative
 
@@ -69,7 +76,7 @@ Revenue gets a cubic term: `R2(p) = a.p - p^T B p + sum c_i p_i^3`, Hessian `H2(
 
 Why `R2` is not concave:
 - `p_max = (2, 2, 2)` is feasible (demand 26.4, 12.6, 8.5). Eigenvalues of `H2` there: -8.43, 4.79, 14.30. Mixed signs, so `H2` is indefinite there, and by continuity at nearby points. Points just below `p_max` are interior and feasible (capacity is slack), so `H2` is not negative semidefinite on a set with non-empty interior, and `R2` is not concave on the feasible set.
-- Explicit counterexample (three feasible points): `x = (2.00, 1.625, 1.306)`, `y = (1.363, 1.944, 1.351)`. The chord value `(R2(x)+R2(y))/2` is 110.03 but `R2` at the midpoint is 109.87, which is 0.15 lower. For a concave function it could not be lower. The gap is small next to the revenue, so the plot barely shows it (right plot in `images/case2_vs_case3_and_counterexample.png`). The Hessian argument above is the main proof.
+- Explicit counterexample (three feasible points): `x = (2.00, 1.625, 1.306)`, `y = (1.363, 1.944, 1.351)`. The chord value `(R2(x)+R2(y))/2` is 110.03 but `R2` at the midpoint is 109.87, which is 0.152 lower. For a concave function it could not be lower. The gap is small next to the revenue, so the plot barely shows it (middle plot in `images/case2_vs_case3_and_counterexample.png`). The Hessian argument above is the main proof. The right plot shows where it comes from: the own second derivative `-2 B_ii + 6 c_i p_i` crosses zero for Retrospot above 1.67 and for Boudoir above 1.90 (Swallow stays negative on the box). Only non-concavity is claimed. Quasi-concavity is not ruled out.
 
 What CVXPY says: the problem is not DCP. This is consistent with the Hessian result but it is not a proof (DCP is a sufficient rule set). The constraint `demand >= 0` also fails DCP, but only as a technicality: the demand slope in every price is <= 0 on the price box, so demand is smallest at `p_max` where it is 26.4, 12.6, 8.5 > 0. Hence `d >= 0` is redundant on the box and the feasible set is the box intersected with `{d2 <= capacity}`, which is convex (`d2` is convex). The non-convexity of case 2 is entirely in the objective.
 
@@ -77,9 +84,9 @@ To still get an answer we use a local solver (SciPy SLSQP) from 200 random feasi
 
 ## Case 3: convex approximation of case 2
 
-We replace the quadratic term by its tangent line at the reference price `p0` (middle of the price range, 1.195): `c p^2 ~ c (2 p0 p - p0^2)`. Demand is linear again, `d3(p) = a3 - B3 p`, with `a3 = a - c p0^2` and `B3 = B - diag(2 c p0)`. The Hessian of `R3` is `-(B3 + B3^T)`, eigenvalues -52.96, -40.08, -31.73, so `R3` is concave and the problem is DCP. This depends on `p0`: for a `p0` near `p_max`, `B3` would stop being positive definite. The script asserts it.
+We replace the quadratic term by its tangent line at the reference price `p0` (middle of the price range, 1.195): `c p^2 ~ c (2 p0 p - p0^2)`. Demand is linear again, `d3(p) = a3 - B3 p`, with `a3 = a - c p0^2` and `B3 = B - diag(2 c p0)`. The Hessian of `R3` is `-(B3 + B3^T)`, eigenvalues -52.96, -40.08, -31.73, so `R3` is concave and the problem is DCP. This holds as long as `2 c_i p0_i < B_ii` for every product (here 2 c p0 = 15.2, 18.2, 11.5 against B_ii = 31.8, 43.5, 32.0, so the ratio is 0.48, 0.42, 0.36). A `p0` near `p_max` is not the problem by itself; a large `c` or `p0` is. The script asserts positive definiteness.
 
-**This is an approximation, not the same problem made convex.** Exactly, `R2(p) - R3(p) = sum c_i p_i (p_i - p0_i)^2 >= 0`. Also `d3 <= d2` everywhere, so the case 3 capacity constraint is looser than the true one; a case 3 optimum could break the true capacity (here it does not).
+**This is an approximation, not the same problem made convex.** Exactly, `R2(p) - R3(p) = sum c_i p_i (p_i - p0_i)^2 >= 0`. Also `d3 <= d2` everywhere, so the case 3 capacity constraint is looser than the true one (a case 3 optimum could break the true capacity; here it does not), while `d3 >= 0` is tighter than `d2 >= 0`. The two feasible sets therefore differ in both directions.
 
 How good is it (fitted data):
 - Case 3 optimum: prices 1.64, 1.12, 1.06, revenue 115.99 in the case 3 model.
@@ -89,10 +96,12 @@ How good is it (fitted data):
 
 ## Convex hull of the real data
 
-`pricing/data_hull.py` builds the convex hull of the real data points and checks where the model solutions fall:
-- Per product, the hull of the (price, weekly quantity) points in 2D (Retrospot 40 distinct points, 5 hull vertices, area 461.3; Boudoir 36 points, 5 vertices, area 433.8; Swallow 31 points, 5 vertices, area 423.5).
-- The hull of the weekly price vectors (3 prices at once) in 3D: 11 distinct combinations, 8 hull vertices, volume 3.838.
-- All three case solutions are inside the 3D price hull, and every (price, demand) pair is inside its 2D hull. So the solutions interpolate between observed situations and do not extrapolate. The check is weak in one respect: the data has only 3 to 4 price levels, so most of the hull is empty.
+`pricing/data_hull.py` builds the convex hull of the real data points (weeks with a sale only) and checks where the model solutions fall:
+- Per product, the hull of the (price, weekly quantity) points in 2D (Retrospot 38 distinct points, 4 hull vertices; Boudoir 34 points, 5 vertices; Swallow 29 points, 3 vertices).
+- The hull of the weekly price vectors (3 prices at once) in 3D: weeks where all 3 products sold (38 weeks), 7 distinct combinations, 5 hull vertices.
+- All three case solutions are inside the 3D price hull and every (price, demand) pair is inside its 2D hull (case 3 is tested with the true demand of model 2).
+
+**This test is weak.** The 2D hulls are triangles reaching weekly quantities of about 400 and include points with quantities near zero, so nearly any solution is inside. It only shows that the prices are inside the observed price range. It does not validate the demand model, and it does not show that the solutions are well supported by data. As a stricter use, the 3D price hull is added to case 3 as linear constraints (a convex trust region). The solution does not change (prices 1.636, 1.123, 1.056), so the constraint is inactive.
 
 Plot: `images/data_convex_hull.png`.
 
@@ -100,11 +109,11 @@ Plot: `images/data_convex_hull.png`.
 
 ## Plots
 
-`images/price_vs_revenue_3cases.png`: revenue against the Swallow price, same slice in all three panels (Retrospot and Boudoir fixed at the case 3 optimum), shared y-axis. Grey areas are infeasible (capacity or demand >= 0). The black dot is the best feasible point on the slice.
+`images/price_vs_revenue_3cases.png`: revenue against the Retrospot price, same slice in all three panels (Boudoir and Swallow fixed at the case 3 optimum). Retrospot is used because it is the product whose own second derivative of `R2` changes sign inside the box (Swallow's does not, so a Swallow slice looks concave), shared y-axis. Grey areas are infeasible (capacity or demand >= 0). The black dot is the best feasible point on the slice.
 
 ![3 cases](images/price_vs_revenue_3cases.png)
 
-`images/case2_vs_case3_and_counterexample.png`: left, `R2` and `R3` on the same slice with the gap `sum c p (p - p0)^2` shaded; right, `R2` along the segment between the counterexample points, slightly below the straight line.
+`images/case2_vs_case3_and_counterexample.png`: left, `R2` and `R3` on the same slice with the gap `sum c p (p - p0)^2` shaded; middle, `R2` along the segment between the counterexample points, slightly below the straight line; right, the own second derivative of `R2` for each product.
 
 ![case 2 vs 3](images/case2_vs_case3_and_counterexample.png)
 
@@ -114,6 +123,9 @@ Plot: `images/data_convex_hull.png`.
 - Cost, capacity, maximum price, cross-price effects and the case 2 term are assumptions (listed above). The results depend on them.
 - Cost only sets the minimum price. For cases 1 and 3 (linear demand) a profit objective `(p - cost) . d` has the same Hessian, because `cost . d` is affine in `p`. In case 2 it changes the diagonal by `-2 c_i cost_i`.
 - In case 2 we found only one local optimum, so the non-convexity does not produce competing solutions here.
+- The revenue of case 1 (92.87) and case 2 (122.33) comes from different demand models, so the two numbers are not comparable. Case 2 raises revenue because the added term raises demand at high prices.
+- The linear fit is misspecified (L-shaped data, price confounded with time), see the Data section.
+- In this README, "not concave" and "concave" refer to the revenue function; "convex problem" refers to maximizing a concave function over a convex set.
 
 ## Project structure and team split
 
@@ -141,6 +153,9 @@ pricing/
 data/products.csv            # 1 (fitted and assumed parameters)
 data/weekly_prices_quantities.csv  # 1 (real weekly data)
 prepare_data.py, fit_demand.py     # 1
+sensitivity_pmax.py          # 3 (max price sensitivity)
+tests/test_model.py          # plain asserts
+fit_output.txt, sensitivity_pmax_output.txt
 images/                      # plots
 run_output.txt               # console output of one run
 requirements.txt
@@ -159,4 +174,7 @@ The console output has one solver line ("Polishing not needed ...") printed by C
 - `pricing/` the 6 code parts (see above)
 - `requirements.txt` pinned versions
 - `run_output.txt` console output of one run
+- `fit_output.txt` fit, sensitivity and per price level table
+- `sensitivity_pmax.py`, `sensitivity_pmax_output.txt` maximum price sensitivity
+- `tests/test_model.py` plain asserts
 - `images/` plots

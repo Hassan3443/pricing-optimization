@@ -10,8 +10,13 @@ Rules (fixed before looking at any fit):
   * UK customers only, cancellations (InvoiceNo starting with C) and non-positive quantity/price removed.
   * Three products of one family: the tissue boxes with the most selling weeks in the UK data
     (49, 46 and 45 weeks out of 53): 22094 Red Retrospot, 22098 Boudoir square, 22097 Swallow square.
-  * Weekly list price = the most common UnitPrice among the lines of that week (carried forward
-    through weeks without a sale). Weekly quantity = total units sold that week (0 if none).
+  * Weekly list price = the most common UnitPrice among the lines of that week (ties go to the smaller price).
+    In weeks without a sale there is no observed price: it is carried forward (then backward for the first weeks),
+    so it is IMPUTED. The column sold_<name> is 1 for weeks with a sale and 0 for imputed weeks.
+    Weekly quantity = total units sold that week (0 if none).
+  * The first and last week are partial (the data starts and ends in the middle of a week).
+  * Selecting products by number of selling weeks is a selection effect (active products), and the raw file is not
+    in this repo, so the selection is only reproducible from the UCI download.
 """
 import sys
 
@@ -34,6 +39,7 @@ def main(path):
         qty = x.groupby("week")["Quantity"].sum().reindex(weeks).fillna(0)
         out[f"price_{name}"] = price.values
         out[f"qty_{name}"] = qty.astype(int).values
+        out[f"sold_{name}"] = (qty.values > 0).astype(int)
     out.to_csv("data/weekly_prices_quantities.csv", index=False)
     print(out.shape, "rows written to data/weekly_prices_quantities.csv")
 

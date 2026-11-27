@@ -5,19 +5,25 @@ from pricing.data_model import (B3, B3_sym, a3, c, capacity, demand_2, p0, p_max
 
 
 # ---------------------------------------------------------------- case 3: restored convex (approximation)
-def solve_case3():
+def solve_case3(extra_A=None, extra_b=None):
+    """extra_A p + extra_b <= 0 (rows): optional extra linear constraints, e.g. a data trust region."""
     p = cp.Variable(3)
     demand = a3 - B3 @ p
     revenue = a3 @ p - cp.quad_form(p, B3_sym)
     cons = [p <= p_max, p >= p_min, demand <= capacity, demand >= 0]
+    if extra_A is not None:
+        cons.append(extra_A @ p + extra_b <= 0)
     prob = cp.Problem(cp.Maximize(revenue), cons)
-    print("Case 3 is DCP:", prob.is_dcp())
+    if extra_A is None:
+        print("Case 3 is DCP:", prob.is_dcp())
     prob.solve()
     return p.value, prob.value, prob.status
 
 
 def validate_case3(p2, r2, p3, r3):
     print("\n=== Case 3 is an approximation of case 2 ===")
+    print("Case 3 problem has the d3 >= 0 constraint, which is tighter than d2 >= 0 (d3 <= d2), and a looser capacity")
+    print("  constraint, so its feasible set differs from case 2 in both directions.")
     print("Identity: R2(p) - R3(p) = sum_i c_i p_i (p_i - p0_i)^2  (exact; >= 0 needs p_i >= 0, true on the box)")
     print("  R3 <= R2 pointwise does not order the optimal values (the feasible sets differ).")
     gap_formula = float(np.sum(c * p3 * (p3 - p0) ** 2))
