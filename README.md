@@ -3,7 +3,7 @@
 Project 1 ("Pricing Optimization") from the convex optimization project ideas.
 We choose prices for 3 products to maximize revenue, check when that problem is convex, break convexity on purpose, then get a convex model back (as an approximation).
 
-**All data is synthetic.** The demand numbers, costs and capacities are made up for this exercise. The results say nothing about a real business.
+**All data is synthetic.** It is stored in `data/products.csv` (one row per product: base demand, cost, margin, max price, capacity, the case 2 term and the price-effect matrix B), and `pricing/data_model.py` loads it. Edit that file to try other numbers.  The demand numbers, costs and capacities are made up for this exercise. The results say nothing about a real business.
 
 ## Run
 
@@ -86,7 +86,7 @@ The code is split into 6 parts, one per teammate. Each part is one file with one
 
 | # | File | What it does | Owner |
 |---|------|--------------|-------|
-| 1 | `pricing/data_model.py` | Synthetic data, demand and revenue functions for the 3 cases, Hessians, feasibility check | _name_ |
+| 1 | `pricing/data_model.py` and `data/products.csv` | Loads the synthetic data, demand and revenue functions for the 3 cases, Hessians, feasibility check | _name_ |
 | 2 | `pricing/case1_convex.py` | Case 1: the convex model in CVXPY (DCP check, solve) | _name_ |
 | 3 | `pricing/case2_nonconvex.py` | Case 2: CVXPY refusal, SLSQP multistart, grid check | _name_ |
 | 4 | `pricing/case3_restored.py` | Case 3: tangent-line approximation, solve, validation against case 2 | _name_ |
@@ -102,6 +102,7 @@ pricing/
   case3_restored.py          # 4
   checks.py                  # 5
   plots.py                   # 6
+data/products.csv            # 1 (the synthetic data)
 images/                      # plots
 run_output.txt               # console output of one run
 requirements.txt
@@ -114,6 +115,7 @@ The split changed no results: case 2 revenue 3419.40 (grid check 3419.40), case 
 ## Files
 
 - `main.py` entry point
+- `data/products.csv` the synthetic data
 - `pricing/` the 6 code parts (see above)
 - `requirements.txt` pinned versions
 - `run_output.txt` console output of one run

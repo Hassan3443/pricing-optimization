@@ -1,7 +1,11 @@
 """Data and model (member 1): synthetic data, demand and revenue functions, Hessians, feasibility.
 
 ALL DATA IS SYNTHETIC. The numbers are made up for the exercise and do not come from a real shop.
+They are stored in data/products.csv and loaded here.
 """
+import csv
+import os
+
 import numpy as np
 
 np.set_printoptions(precision=3, suppress=True)
@@ -11,27 +15,29 @@ np.set_printoptions(precision=3, suppress=True)
 # Diagonal of B = own-price effect. The small POSITIVE off-diagonal entries mean that a higher
 # price of product j LOWERS demand for product i: the products are (weak) complements,
 # like items that are bought together.
-names = ["Basic", "Standard", "Premium"]
+# The numbers live in data/products.csv (one row per product). Row i of B is the row of
+# columns B_to_* : B[i][j] is the effect of the price of product j on the demand of product i.
+# Demand of product i also has a base demand a_i, a unit cost, a minimum margin, a maximum
+# price, a capacity and the case 2 quadratic term c_i.
+DATA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "products.csv")
 
-a = np.array([120.0, 100.0, 80.0])          # base demand (units) at price 0
 
-B = np.array([[3.0, 0.5, 0.2],
-              [0.4, 2.5, 0.3],
-              [0.1, 0.2, 2.0]])
+def load_data(path=DATA_FILE):
+    with open(path, newline="") as f:
+        rows = list(csv.DictReader(f))
+    names = [r["product"] for r in rows]
+    col = lambda key: np.array([float(r[key]) for r in rows])
+    B = np.array([[float(r[f"B_to_{n}"]) for n in names] for r in rows])
+    return (names, col("base_demand_a"), B, col("unit_cost"), col("min_margin"),
+            col("max_price"), col("capacity"), col("quad_term_c"))
 
-cost = np.array([5.0, 8.0, 12.0])           # unit cost
 
-min_margin = 0.20                           # price must be at least cost * 1.2
-
+(names, a, B, cost, min_margin, p_max, capacity, c) = load_data()
+# base demand a (units at price 0), unit cost, price must be at least cost * (1 + min_margin)
 p_min = cost * (1 + min_margin)
-
-p_max = np.array([30.0, 35.0, 40.0])        # maximum price
-
-capacity = np.array([60.0, 50.0, 40.0])     # max units per product
 
 # Case 2 extra demand term: d_i += c_i * p_i^2. It makes the demand decline flatten at high
 # prices (own-price slope -B_ii + 2 c_i p_i gets closer to zero). Chosen only to break convexity.
-c = np.array([0.035, 0.03, 0.025])
 
 B_sym = (B + B.T) / 2
 
