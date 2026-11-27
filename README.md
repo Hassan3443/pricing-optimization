@@ -107,7 +107,7 @@ run_output.txt               # console output of one run
 requirements.txt
 ```
 
-Parts 2 to 5 import only from `data_model.py` (and `checks.py` and `main.py` are the only ones that combine results), so each person can work on one file without touching the others. If you change a number in `data_model.py`, rerun `python main.py` and update the results in this README.
+Parts 2 to 5 and `plots.py` import only from `data_model.py`, so each person can work on one file without touching the others. If you change a number in `data_model.py`, rerun `python main.py` and update the results in this README.
 
 The split changed no results: case 2 revenue 3419.40 (grid check 3419.40), case 3 prices in the true model 3251.12, as before. The console output now has one extra line from the solver ("Polishing not needed ...") that was already printed by the old single file with the pinned versions.
 
