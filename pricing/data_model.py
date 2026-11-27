@@ -1,6 +1,7 @@
-"""Data and model (member 1): synthetic data, demand and revenue functions, Hessians, feasibility.
+"""Data and model (member 1): loads the data, demand and revenue functions, Hessians, feasibility.
 
-ALL DATA IS SYNTHETIC. The numbers are made up for the exercise and do not come from a real shop.
+The demand slopes come from real weekly data (UCI Online Retail), fitted by fit_demand.py.
+Cost, capacity, max price, cross effects and the case 2 term are assumptions. See README.
 They are stored in data/products.csv and loaded here.
 """
 import csv
@@ -10,7 +11,7 @@ import numpy as np
 
 np.set_printoptions(precision=3, suppress=True)
 
-# ---------------------------------------------------------------- synthetic data
+# ---------------------------------------------------------------- data (real fit plus assumptions)
 # 3 products. Demand of product i (case 1):  d_i(p) = a_i - sum_j B_ij p_j
 # Diagonal of B = own-price effect. The small POSITIVE off-diagonal entries mean that a higher
 # price of product j LOWERS demand for product i: the products are (weak) complements,

@@ -2,3 +2,5 @@ numpy==2.2.6
 scipy==1.15.3
 matplotlib==3.10.9
 cvxpy==1.7.5
+pandas==2.3.3        # only for prepare_data.py and fit_demand.py
+openpyxl==3.1.5      # only to read the UCI .xlsx in prepare_data.py

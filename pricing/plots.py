@@ -45,7 +45,7 @@ def shade_infeasible(ax, grid, mask):
 
 
 def make_plots(p1, p2, p3, cx, cy):
-    i = 2                                  # Premium varies
+    i = 2                                  # third product varies
     base = p3.copy()                       # the other two prices are the same in all three panels
     grid = np.linspace(p_min[i], p_max[i], 300)
     cases = [("Case 1: concave revenue", revenue_1, demand_1, "tab:blue"),
@@ -65,13 +65,13 @@ def make_plots(p1, p2, p3, cx, cy):
             ax.plot(grid[k], y[k], "ko", ms=6, label=f"best feasible on this slice: price {grid[k]:.1f}")
         ax.set_title(title, fontsize=11)
         ax.set_xlabel(f"price of {names[i]}")
-        ax.set_xlim(p_min[i], p_max[i] + 0.8)
+        ax.set_xlim(p_min[i], p_max[i] + 0.1)
         ax.set_ylim(lo - pad, hi + pad)
         ax.grid(alpha=0.3)
         ax.legend(fontsize=8, loc="lower center")
     axes[0].set_ylabel("total revenue")
-    fig.suptitle(f"Revenue vs price of {names[i]}. Same slice in all panels: Basic = {base[0]:.1f}, "
-                 f"Standard = {base[1]:.1f}. Grey = infeasible (capacity or demand >= 0). Synthetic data.", fontsize=10)
+    fig.suptitle(f"Revenue vs price of {names[i]}. Same slice in all panels: {names[0]} = {base[0]:.2f}, "
+                 f"{names[1]} = {base[1]:.2f}. Grey = infeasible (capacity or demand >= 0). Demand fitted from real data (UCI Online Retail).", fontsize=10)
     fig.tight_layout()
     fig.savefig("images/price_vs_revenue_3cases.png", dpi=140)
     plt.close(fig)

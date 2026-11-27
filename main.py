@@ -9,7 +9,9 @@ Pricing Optimization with CVXPY. Three cases:
   3. Restored convex: the quadratic term is replaced by its tangent line at a reference
      price p0. This is an APPROXIMATION of case 2, not the same problem.
 
-ALL DATA IS SYNTHETIC. The numbers are made up for the exercise and do not come from a real shop.
+DATA: real weekly prices and quantities of 3 products from the UCI "Online Retail" dataset (see README).
+Demand slopes are fitted from it. Cost, capacity, max price, cross effects and the case 2 term are assumptions
+(see fit_demand.py).
 """
 import numpy as np
 from pricing.data_model import active_constraints, demand_1, demand_2, demand_3
@@ -18,10 +20,11 @@ from pricing.case2_nonconvex import try_case2_in_cvxpy, solve_case2_multistart, 
 from pricing.case3_restored import solve_case3, validate_case3
 from pricing.checks import check_convexity
 from pricing.plots import make_plots
+from pricing.data_hull import hull_analysis, plot_hulls
 
 
 def main():
-    print("Synthetic data: 3 products, made-up numbers.\n")
+    print("Real data (UCI Online Retail, UK): 3 tissue boxes. Demand slopes fitted, other parameters assumed.\n")
     p1, r1, s1 = solve_case1()
     print(f"  status={s1}  prices={p1}  revenue={r1:.2f}  demand={demand_1(p1)}")
     print("  active constraints:", active_constraints(p1, demand_1), "\n")
@@ -44,9 +47,12 @@ def main():
     cx, cy = check_convexity(p2)
     true3 = validate_case3(p2, r2, p3, r3)
     make_plots(p1, p2, p3, cx, cy)
+    sols = {"case 1": (p1, demand_1(p1)), "case 2": (p2, demand_2(p2)), "case 3": (p3, demand_3(p3))}
+    hull_analysis(sols)
+    plot_hulls(sols)
     print("\nSaved plots to images/.")
 
-    print("\nSummary (synthetic data)")
+    print("\nSummary (revenue in GBP per week, demand model fitted from real data)")
     print(f"{'case':44s}{'prices':26s}{'revenue':>9s}")
     print(f"{'1 original (own model)':44s}{str(p1.round(2)):26s}{r1:9.2f}")
     print(f"{'2 non-convex, local best (true model)':44s}{str(p2.round(2)):26s}{r2:9.2f}")

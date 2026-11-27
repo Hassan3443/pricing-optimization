@@ -1,9 +1,10 @@
-Synthetic data: 3 products, made-up numbers.
+Real data (UCI Online Retail, UK): 3 tissue boxes. Demand slopes fitted, other parameters assumed.
 
 Case 1 is DCP: True
   (the naive form sum(p * demand) is DCP: False -> same math, different form. DCP-compliant => convex; DCP failure => no conclusion)
-  status=optimal  prices=[16.855 15.267 17.631]  revenue=2447.77  demand=[58.275 49.801 40.   ]
-  active constraints: ['capacity Premium'] 
+Polishing not needed - no active set detected at optimal point
+  status=optimal  prices=[1.026 0.814 0.833]  revenue=92.87  demand=[35.707 38.341 30.039]
+  active constraints: ['none'] 
 
 Case 2 objective and constraints in CVXPY:
   problem is DCP: False (failing DCP is consistent with non-convexity, it is not a proof)
@@ -11,55 +12,66 @@ Case 2 objective and constraints in CVXPY:
   constraint 'p >= p_min' is DCP: True
   constraint 'demand <= capacity' is DCP: True
   constraint 'demand >= 0' is DCP: False
-  'demand >= 0' fails DCP only as a technicality. Own-price slope of d2 at p_max is [-0.9 -0.4  0. ] and cross slopes are <= 0,
-  so d2 is non-increasing in every price on the box and smallest at p_max: [36.   25.25 30.  ]
+  'demand >= 0' fails DCP only as a technicality. Own-price slope of d2 at p_max is [ -6.356 -13.04  -12.792] and cross slopes are <= 0,
+  so d2 is non-increasing in every price on the box and smallest at p_max: [26.438 12.568  8.452]
   -> d >= 0 is redundant on the box, the feasible set is box AND {d2 <= capacity} (convex).
   The non-convexity of case 2 is entirely in the objective.
   CVXPY refuses to solve it: Problem does not follow DCP rules. Specifically: The objective is not DCP. Its following subexpressions are no ...
   SLSQP multistart: 200 feasible converged runs, 0 rejected
-  best revenue=3419.40 at prices=[30.    14.261 40.   ]; largest price difference between runs = 0.001
-  demand at best point=[46.37  46.45  34.148]  (d >= 0 is slack: True)
-  active constraints: ['max price Basic', 'max price Premium']
-  grid check (61^3 points): best revenue=3419.40 at prices=[30.    14.257 40.   ]
+  best revenue=122.33 at prices=[2.    1.06  0.991]; largest price difference between runs = 0.000
+  demand at best point=[29.535 33.739 27.749]  (d >= 0 is slack: True)
+  active constraints: ['max price Retrospot']
+  grid check (61^3 points): best revenue=122.33 at prices=[2.    1.061 0.98 ]
 
 Case 3 is DCP: True
 Polishing not needed - no active set detected at optimal point
-  status=optimal  prices=[22.997 20.226 34.759]  revenue(model 3)=3178.75  demand=[51.581 41.953 32.913]
+  status=optimal  prices=[1.636 1.123 1.056]  revenue(model 3)=115.99  demand=[31.26  32.669 26.699]
   active constraints: ['none']
 
 === Convexity of the REVENUE function (Hessian) ===
-Case 1: H = -(B+B^T), constant. Eigenvalues: [-6.631 -4.579 -3.79 ]
+Case 1: H = -(B+B^T), constant. Eigenvalues: [-88.252 -65.623 -60.565]
   all < 0  ->  R is strictly concave, so the problem 'max R' is convex ('min -R').
 Case 2: H(p) = -(B+B^T) + diag(6 c p) depends on p.
-  p_max is feasible: True  (demand = [36.   25.25 30.  ])
-  eigenvalues of H at p_max: [-0.343  1.665  2.278]
+  p_max is feasible: True  (demand = [26.438 12.568  8.452])
+  eigenvalues of H at p_max: [-8.432  4.793 14.295]
   mixed signs -> indefinite at p_max. By continuity the same holds at nearby points, and points just
   below p_max are interior and feasible (capacity slack), so H2 is not negative semidefinite on a set
   with non-empty interior: R2 is not concave on the feasible set.
   Explicit counterexample to concavity (all three points feasible):
-    x = [27.348 18.272 39.933]  R2 = 3384.6
-    y = [21.799 34.643 24.689]  R2 = 3127.6
-    chord value (R2(x)+R2(y))/2 = 3256.1, R2(midpoint) = 3197.4
-    midpoint is 58.7 BELOW the chord, so R2 is not concave.
-Case 3: H = -(B3+B3^T), constant. Eigenvalues: [-4.064 -1.943 -1.077]
+    x = [2.    1.625 1.306]  R2 = 115.3
+    y = [1.363 1.944 1.351]  R2 = 104.8
+    chord value (R2(x)+R2(y))/2 = 110.0, R2(midpoint) = 109.9
+    midpoint is 0.2 BELOW the chord, so R2 is not concave.
+Case 3: H = -(B3+B3^T), constant. Eigenvalues: [-52.962 -40.081 -31.733]
   all < 0  ->  R3 is concave. This depends on p0: a p0 near p_max would break it (the assert checks it).
 
 === Case 3 is an approximation of case 2 ===
 Identity: R2(p) - R3(p) = sum_i c_i p_i (p_i - p0_i)^2  (exact; >= 0 needs p_i >= 0, true on the box)
   R3 <= R2 pointwise does not order the optimal values (the feasible sets differ).
-  check at p3: R2 - R3 = 72.37  formula = 72.37
-  p3 evaluated in the TRUE case-2 model: revenue 3251.12  (case 3 model said 3178.75)
-  true demand at p3 = [52.455 42.082 34.342]  capacity ok: True
-  loss versus the case-2 optimum: 168.28 (4.9%)
-  at the case-2 optimum the case-3 model gives 3076.71 vs true 3419.40 (error 342.69)
+  check at p3: R2 - R3 = 2.16  formula = 2.16
+  p3 evaluated in the TRUE case-2 model: revenue 118.15  (case 3 model said 115.99)
+  true demand at p3 = [32.493 32.709 26.792]  capacity ok: True
+  loss versus the case-2 optimum: 4.18 (3.4%)
+  at the case-2 optimum the case-3 model gives 113.75 vs true 122.33 (error 8.58)
   d3 <= d2 everywhere, so the case-3 capacity constraint is looser than the true one:
   a case-3 optimum could violate the true capacity. Here it does not.
 
+=== Convex hull of the real data points ===
+Data: 53 weekly observations (UCI Online Retail, UK, tissue boxes). Hulls use the distinct points.
+  Retrospot: 40 distinct (price, quantity) points, 5 hull vertices, hull area 461.3, price 0.39 to 2.51, weekly quantity 0 to 435
+  Boudoir: 36 distinct (price, quantity) points, 5 hull vertices, hull area 433.8, price 0.39 to 2.46, weekly quantity 0 to 418
+  Swallow: 31 distinct (price, quantity) points, 5 hull vertices, hull area 423.5, price 0.39 to 2.51, weekly quantity 0 to 399
+  Price vectors: 11 distinct weekly combinations of the 3 prices, 8 hull vertices, hull volume 3.838
+  Is each model solution inside the data hull?
+    case 1: price vector inside 3D price hull: True; (price, demand) inside 2D hull per product: Retrospot True, Boudoir True, Swallow True
+    case 2: price vector inside 3D price hull: True; (price, demand) inside 2D hull per product: Retrospot True, Boudoir True, Swallow True
+    case 3: price vector inside 3D price hull: True; (price, demand) inside 2D hull per product: Retrospot True, Boudoir True, Swallow True
+
 Saved plots to images/.
 
-Summary (synthetic data)
+Summary (revenue in GBP per week, demand model fitted from real data)
 case                                        prices                      revenue
-1 original (own model)                      [16.86 15.27 17.63]         2447.77
-2 non-convex, local best (true model)       [30.   14.26 40.  ]         3419.40
-3 restored, model value                     [23.   20.23 34.76]         3178.75
-3 restored, prices evaluated in true model 2[23.   20.23 34.76]         3251.12
+1 original (own model)                      [1.03 0.81 0.83]              92.87
+2 non-convex, local best (true model)       [2.   1.06 0.99]             122.33
+3 restored, model value                     [1.64 1.12 1.06]             115.99
+3 restored, prices evaluated in true model 2[1.64 1.12 1.06]             118.15
