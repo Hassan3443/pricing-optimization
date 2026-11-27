@@ -99,7 +99,7 @@ def solve_case1():
     print("Case 1 is DCP:", prob.is_dcp())
     naive = cp.Problem(cp.Maximize(cp.sum(cp.multiply(p, demand))), cons)
     print("  (the naive form sum(p * demand) is DCP:", naive.is_dcp(),
-          "-> the quad_form rewrite is the mathematical step, DCP only checks the form)")
+          "-> same math, different form. DCP-compliant => convex; DCP failure => no conclusion)")
     prob.solve()
     return p.value, prob.value, prob.status
 
@@ -116,8 +116,13 @@ def try_case2_in_cvxpy():
     print("  problem is DCP:", prob.is_dcp(), "(failing DCP is consistent with non-convexity, it is not a proof)")
     for name, con in cons.items():
         print(f"  constraint '{name}' is DCP: {con.is_dcp()}")
-    print("  The set {demand >= 0} is a superlevel set of a convex function, so it is in general")
-    print("  not convex either. In this data it is slack at the optimum (see below).")
+    print("  'demand >= 0' fails DCP only as a technicality. Own-price slope of d2 at p_max is",
+          -np.diag(B) + 2 * c * p_max, "and cross slopes are <= 0,")
+    print("  so d2 is non-increasing in every price on the box and smallest at p_max:", demand_2(p_max))
+    print("  -> d >= 0 is redundant on the box, the feasible set is box AND {d2 <= capacity} (convex).")
+    print("  The non-convexity of case 2 is entirely in the objective.")
+    slopes_ok = bool(np.all(-np.diag(B) + 2 * c * p_max <= 1e-12) and np.all(demand_2(p_max) > 0))
+    assert slopes_ok, "demand >= 0 redundancy check failed"
     try:
         prob.solve()
     except cp.error.DCPError as e:
@@ -196,7 +201,9 @@ def check_convexity(p2):
     print(f"Case 2: H(p) = -(B+B^T) + diag(6 c p) depends on p.")
     print(f"  p_max is feasible: {feasible(pm, demand_2)}  (demand = {demand_2(pm)})")
     print("  eigenvalues of H at p_max:", np.linalg.eigvalsh(hessian_2(pm)))
-    print("  mixed signs -> indefinite, so R2 is neither concave nor convex near p_max (by continuity).")
+    print("  mixed signs -> indefinite at p_max. By continuity the same holds at nearby points, and points just")
+    print("  below p_max are interior and feasible (capacity slack), so H2 is not negative semidefinite on a set")
+    print("  with non-empty interior: R2 is not concave on the feasible set.")
     gap, x, y = find_concavity_counterexample()
     m = (x + y) / 2
     print("  Explicit counterexample to concavity (all three points feasible):")
@@ -211,7 +218,8 @@ def check_convexity(p2):
 
 def validate_case3(p2, r2, p3, r3):
     print("\n=== Case 3 is an approximation of case 2 ===")
-    print("Identity: R2(p) - R3(p) = sum_i c_i p_i (p_i - p0_i)^2  >= 0  (tangent line under a convex term)")
+    print("Identity: R2(p) - R3(p) = sum_i c_i p_i (p_i - p0_i)^2  (exact; >= 0 needs p_i >= 0, true on the box)")
+    print("  R3 <= R2 pointwise does not order the optimal values (the feasible sets differ).")
     gap_formula = float(np.sum(c * p3 * (p3 - p0) ** 2))
     print(f"  check at p3: R2 - R3 = {revenue_2(p3) - revenue_3(p3):.2f}  formula = {gap_formula:.2f}")
     true_at_p3 = revenue_2(p3)

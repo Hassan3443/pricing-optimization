@@ -33,7 +33,7 @@ Constraints:
 
 `R(p) = a.p - p^T B p`. Gradient `a - (B + B^T) p`, Hessian `H = -(B + B^T)` (B is not symmetric, so the transpose is needed). It is constant. Its eigenvalues are -6.63, -4.58, -3.79, all negative, so `R` is strictly concave. Maximizing a concave function over a convex set is a convex problem (equivalently, `-R` is convex). The revenue function is concave, not convex; the optimization problem is the convex one.
 
-How CVXPY sees it (DCP): `p^T B p = p^T B_sym p`, and `quad_form(p, B_sym)` with a PSD matrix is convex, so its negative is concave. Adding the affine term `a.p` keeps it concave, and the constraints are affine. CVXPY checks that `B_sym` is PSD itself (no `psd_wrap`). `problem.is_dcp()` is `True`. Note that the naive form `sum(p * (a - B p))` is **not** DCP even though the math is the same: DCP only checks how the expression is written, the Hessian is the real proof.
+How CVXPY sees it (DCP): `p^T B p = p^T B_sym p`, and `quad_form(p, B_sym)` with a PSD matrix is convex, so its negative is concave. Adding the affine term `a.p` keeps it concave, and the constraints are affine. CVXPY checks that `B_sym` is PSD itself (no `psd_wrap`). `problem.is_dcp()` is `True`. A DCP-compliant problem is provably convex (DCP is a sufficient rule set), so this alone is a valid proof here. The naive form `sum(p * (a - B p))` is **not** DCP even though the math is the same: a DCP failure says nothing about convexity, it only reflects how the expression is written. The Hessian gives the necessary and sufficient test for a twice-differentiable function.
 
 Result (synthetic): prices 16.86, 15.27, 17.63, revenue 2447.77. Active constraint: Premium capacity (demand 40.0). Standard demand is 49.8 of 50, nearly binding.
 
@@ -44,12 +44,12 @@ Demand gets a quadratic term, `d(p) = a - B p + c * p^2` (elementwise, c = 0.035
 Revenue gets a cubic term: `R2(p) = a.p - p^T B p + sum c_i p_i^3`, Hessian `H2(p) = -(B + B^T) + diag(6 c p)`. It depends on `p`.
 
 Why `R2` is not concave:
-- `p_max = (30, 35, 40)` is feasible (demand 36, 25.25, 30). Eigenvalues of `H2` there: -0.34, 1.67, 2.28. Mixed signs, so `H2` is indefinite and `R2` is neither concave nor convex near that point.
+- `p_max = (30, 35, 40)` is feasible (demand 36, 25.25, 30). Eigenvalues of `H2` there: -0.34, 1.67, 2.28. Mixed signs, so `H2` is indefinite there, and by continuity at nearby points. Points just below `p_max` are interior and feasible (capacity is slack), so `H2` is not negative semidefinite on a set with non-empty interior, and `R2` is not concave on the feasible set.
 - Explicit counterexample (three feasible points): `x = (27.35, 18.27, 39.93)`, `y = (21.80, 34.64, 24.69)`. The chord value `(R2(x)+R2(y))/2` is 3256.1 but `R2` at the midpoint is 3197.4, which is 58.7 lower. For a concave function it could not be lower. The right plot in `images/case2_vs_case3_and_counterexample.png` shows this.
 
-What CVXPY says: the problem is not DCP. This is consistent with the Hessian result but it is not a proof (DCP is a sufficient rule set). Also, the constraint `demand >= 0` is not DCP in this case, because `{d >= 0}` is a superlevel set of a convex function and is not convex in general. So the feasible set is not guaranteed to be convex either (in this data the constraint is slack at the optimum).
+What CVXPY says: the problem is not DCP. This is consistent with the Hessian result but it is not a proof (DCP is a sufficient rule set). The constraint `demand >= 0` also fails DCP, but only as a technicality: the demand slope in every price is <= 0 on the price box (own-price slopes at `p_max` are -0.9, -0.4, 0.0, cross slopes are negative or zero), so demand is smallest at `p_max` where it is 36, 25.25, 30 > 0. Hence `d >= 0` is redundant on the box and the feasible set is the box intersected with `{d2 <= capacity}`, which is convex (`d2` is convex). The non-convexity of case 2 is entirely in the objective.
 
-To still get an answer we use a local solver (SciPy SLSQP) from 200 random feasible starts. All 200 converged to the same point (largest price difference between runs 0.001): prices 30.00, 14.26, 40.00, revenue 3419.40. A brute-force grid (61^3 prices) agrees: 3419.40 at 30.00, 14.26, 40.00. This is evidence for the global maximum in this setup, not a proof. The non-convexity here is "benign": we did not find a second local optimum. Active constraints: max price Basic and Premium.
+To still get an answer we use a local solver (SciPy SLSQP) from 200 random feasible starts. All 200 converged to the same point (largest price difference between runs 0.001): prices 30.00, 14.26, 40.00, revenue 3419.40. A brute-force grid (61^3 prices) agrees: 3419.40 at 30.00, 14.26, 40.00. This is evidence for the global maximum in this setup, not a proof. We found only one local optimum. Active constraints: max price Basic and Premium.
 
 ## Case 3: convex approximation of case 2
 
@@ -66,7 +66,7 @@ So the restoration changes the answer clearly. Other ways to keep convexity, not
 
 ## Plots
 
-`images/price_vs_revenue_3cases.png`: revenue against the Premium price, same slice in all three panels (Basic and Standard fixed at the case 3 optimum), shared y-axis. Grey areas are infeasible (capacity or demand >= 0). The dot is the best feasible point on that slice, not the full 3D optimum. Case 1 is a concave hump (its peak is next to the capacity limit), case 2 rises faster at high prices (not concave), case 3 is a flatter concave hump.
+`images/price_vs_revenue_3cases.png`: revenue against the Premium price, same slice in all three panels (Basic and Standard fixed at the case 3 optimum), shared y-axis. Grey areas are infeasible (capacity or demand >= 0). The dot is the best feasible point on that slice, not the full 3D optimum. Case 1 is a concave hump (on this slice the unconstrained peak, near 15.8, lies just inside the infeasible region, and the best feasible point is on the capacity boundary), case 2 rises faster at high prices (not concave), case 3 is a flatter concave hump.
 
 ![3 cases](images/price_vs_revenue_3cases.png)
 
@@ -77,8 +77,8 @@ So the restoration changes the answer clearly. Other ways to keep convexity, not
 ## Limits
 
 - Synthetic data, only 3 products, no real price elasticity estimate.
-- Cost only sets the minimum price. A profit objective `(p - cost) . d` would have the same Hessian.
-- Case 2 has one local optimum in this setup, so the non-convexity does not produce competing solutions here.
+- Cost only sets the minimum price. For cases 1 and 3 (linear demand) a profit objective `(p - cost) . d` has the same Hessian, because `cost . d` is affine in `p`. In case 2 it changes the diagonal by `-2 c_i cost_i`.
+- In case 2 we found only one local optimum, so the non-convexity does not produce competing solutions here.
 
 ## Files
 

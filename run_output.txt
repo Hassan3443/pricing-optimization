@@ -1,7 +1,7 @@
 Synthetic data: 3 products, made-up numbers.
 
 Case 1 is DCP: True
-  (the naive form sum(p * demand) is DCP: False -> the quad_form rewrite is the mathematical step, DCP only checks the form)
+  (the naive form sum(p * demand) is DCP: False -> same math, different form. DCP-compliant => convex; DCP failure => no conclusion)
   status=optimal  prices=[16.855 15.267 17.631]  revenue=2447.77  demand=[58.275 49.801 40.   ]
   active constraints: ['capacity Premium'] 
 
@@ -11,8 +11,10 @@ Case 2 objective and constraints in CVXPY:
   constraint 'p >= p_min' is DCP: True
   constraint 'demand <= capacity' is DCP: True
   constraint 'demand >= 0' is DCP: False
-  The set {demand >= 0} is a superlevel set of a convex function, so it is in general
-  not convex either. In this data it is slack at the optimum (see below).
+  'demand >= 0' fails DCP only as a technicality. Own-price slope of d2 at p_max is [-0.9 -0.4  0. ] and cross slopes are <= 0,
+  so d2 is non-increasing in every price on the box and smallest at p_max: [36.   25.25 30.  ]
+  -> d >= 0 is redundant on the box, the feasible set is box AND {d2 <= capacity} (convex).
+  The non-convexity of case 2 is entirely in the objective.
   CVXPY refuses to solve it: Problem does not follow DCP rules. Specifically: The objective is not DCP. Its following subexpressions are no ...
   SLSQP multistart: 200 feasible converged runs, 0 rejected
   best revenue=3419.40 at prices=[30.    14.261 40.   ]; largest price difference between runs = 0.001
@@ -30,7 +32,9 @@ Case 1: H = -(B+B^T), constant. Eigenvalues: [-6.631 -4.579 -3.79 ]
 Case 2: H(p) = -(B+B^T) + diag(6 c p) depends on p.
   p_max is feasible: True  (demand = [36.   25.25 30.  ])
   eigenvalues of H at p_max: [-0.343  1.665  2.278]
-  mixed signs -> indefinite, so R2 is neither concave nor convex near p_max (by continuity).
+  mixed signs -> indefinite at p_max. By continuity the same holds at nearby points, and points just
+  below p_max are interior and feasible (capacity slack), so H2 is not negative semidefinite on a set
+  with non-empty interior: R2 is not concave on the feasible set.
   Explicit counterexample to concavity (all three points feasible):
     x = [27.348 18.272 39.933]  R2 = 3384.6
     y = [21.799 34.643 24.689]  R2 = 3127.6
@@ -40,7 +44,8 @@ Case 3: H = -(B3+B3^T), constant. Eigenvalues: [-4.064 -1.943 -1.077]
   all < 0  ->  R3 is concave. This depends on p0: a p0 near p_max would break it (the assert checks it).
 
 === Case 3 is an approximation of case 2 ===
-Identity: R2(p) - R3(p) = sum_i c_i p_i (p_i - p0_i)^2  >= 0  (tangent line under a convex term)
+Identity: R2(p) - R3(p) = sum_i c_i p_i (p_i - p0_i)^2  (exact; >= 0 needs p_i >= 0, true on the box)
+  R3 <= R2 pointwise does not order the optimal values (the feasible sets differ).
   check at p3: R2 - R3 = 72.37  formula = 72.37
   p3 evaluated in the TRUE case-2 model: revenue 3251.12  (case 3 model said 3178.75)
   true demand at p3 = [52.455 42.082 34.342]  capacity ok: True
