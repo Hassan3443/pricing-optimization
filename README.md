@@ -8,14 +8,14 @@ We choose prices for 3 products to maximize revenue, check when that problem is 
 **Real data.** UCI "Online Retail" dataset: real transactions of a UK online gift retailer, 01/12/2010 to 09/12/2011 (541,909 rows).
 Chen, D. (2015). Online Retail [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5BW33 (page: https://archive.ics.uci.edu/dataset/352/online+retail). License: CC BY 4.0 (stated on the UCI page, checked 27 Nov 2026), so cite it as above. The raw 23 MB file is not in this repo.
 
-From it we built `data/weekly_prices_quantities.csv` (`prepare_data.py`): 53 weeks, 3 products of one family (tissue boxes: Retrospot 22094, Boudoir 22098, Swallow 22097; the three with the most selling weeks, 49, 46 and 45 of 53). UK customers only, cancellations removed. Weekly list price = most common unit price in that week (ties go to the smaller price), weekly quantity = units sold. The list price takes only 4 values (0.39, 1.25, 2.46, 2.51 GBP), and no price between 1.25 and 2.46 was ever observed.
+From it we built `data/weekly_prices_quantities.csv` (`01_prepare_data/prepare_data.py`): 53 weeks, 3 products of one family (tissue boxes: Retrospot 22094, Boudoir 22098, Swallow 22097; the three with the most selling weeks, 49, 46 and 45 of 53). UK customers only, cancellations removed. Weekly list price = most common unit price in that week (ties go to the smaller price), weekly quantity = units sold. The list price takes only 4 values (0.39, 1.25, 2.46, 2.51 GBP), and no price between 1.25 and 2.46 was ever observed.
 
-Data caveats (all in `prepare_data.py` and `fit_demand.py`):
+Data caveats (all in `01_prepare_data/prepare_data.py` and `02_fit_demand/fit_demand.py`):
 - **Imputed prices.** In weeks with no sale there is no observed price. It is carried forward (backward for the first weeks). The columns `sold_*` mark weeks with a sale; 19 of the 159 product-weeks have an imputed price. The fit without them is printed in `fit_output.txt` and is close (B_ii 31.88, 46.22, 32.97 instead of 31.78, 43.46, 31.98). The hulls below use weeks with a sale only.
 - **Partial weeks.** The first and last week are partial (the data starts and ends mid-week).
 - **Selection effect.** The three products were chosen because they sell in the most weeks. They are active products, not a random sample, and the raw file is not in the repo, so the choice is reproducible only from the UCI download.
 
-**Fitted from the data** (`fit_demand.py`, ordinary least squares of weekly quantity on weekly price, one line per product):
+**Fitted from the data** (`02_fit_demand/fit_demand.py`, ordinary least squares of weekly quantity on weekly price, one line per product):
 
 | product | a (units/week at price 0) | own-price slope B_ii | R^2 |
 |---|---|---|---|
@@ -27,7 +27,7 @@ The R^2 is low (full output in `fit_output.txt`). Weekly quantity also depends o
 
 **The linear model is misspecified.** The data is L-shaped, not a line: most weeks sit at 0.39 with large quantities and the rest at 1.25 or above with tiny ones. The mean weekly revenue per observed price level falls with price (Retrospot: 26.4 at 0.39, 14.0 at 1.25, 7.0 at 2.46, see `fit_output.txt`). Price is also tied to time (a price change coincides with the autumn 2011 spike). So the interior optimum of case 1 (prices around 0.8 to 1.0, a range with almost no observations between 0.39 and 1.25) is an artifact of the linear model. **The case 1 prices are model output, not a pricing recommendation.**
 
-**Assumed** (the data does not contain it, or cannot identify it). All are in `data/products.csv` and explained in `fit_demand.py`:
+**Assumed** (the data does not contain it, or cannot identify it). All are in `data/products.csv` and explained in `02_fit_demand/fit_demand.py`:
 - Unit cost 0.325 for all, chosen so that the minimum price (cost x 1.2) equals the lowest observed list price, 0.39.
 - Maximum price 2.0 for all: a round bound inside the observed range (0.39 to 2.51), nothing more. The fitted own-price lines reach zero demand at a/B_ii = 2.23, 1.79 and 1.86, so for Boudoir and Swallow the constraint demand >= 0 binds before 2.0 in cases 1 and 3. In case 2 it stays redundant. The case 2 optimum keeps the Retrospot price at whatever bound is set (`sensitivity_pmax_output.txt`: revenue 116.73, 119.96, 122.33, 125.23 for a maximum of 1.5, 1.8, 2.0, 2.2), so that result comes from the assumption, not from the data.
 - Capacity 80, 78, 54 units per week: the 90th percentile of the observed weekly quantity, rounded. The data has no stock levels.
@@ -43,7 +43,7 @@ pip install -r requirements.txt     # versions pinned to the ones used for the r
 python main.py
 ```
 
-It prints everything below and writes the plots to `images/`. Other scripts: `python fit_demand.py | tee fit_output.txt`, `python sensitivity_pmax.py`, `python tests/test_model.py`. The console output of one run is in `run_output.txt`. To rebuild the data: download `Online Retail.xlsx` from the UCI page, then `python prepare_data.py "Online Retail.xlsx"` and `python fit_demand.py`.
+`main.py` runs the stages in the order below and prints everything here. Other scripts, all run from the repo root: `python 06_case2_nonconvex/sensitivity_pmax.py` (maximum price sensitivity), `python tests/test_model.py` (plain asserts). The console output of one run is in `run_output.txt`. To rebuild the data: download `Online Retail.xlsx` from the UCI page, then `python 01_prepare_data/prepare_data.py "Online Retail.xlsx"` and `python 02_fit_demand/fit_demand.py | tee 02_fit_demand/fit_output.txt`.
 
 ## Setup
 
@@ -96,7 +96,7 @@ How good is it (fitted data):
 
 ## Convex hull of the real data
 
-`pricing/data_hull.py` builds the convex hull of the real data points (weeks with a sale only) and checks where the model solutions fall:
+`08_data_hull/data_hull.py` builds the convex hull of the real data points (weeks with a sale only) and checks where the model solutions fall:
 - Per product, the hull of the (price, weekly quantity) points in 2D (Retrospot 38 distinct points, 4 hull vertices; Boudoir 34 points, 5 vertices; Swallow 29 points, 3 vertices).
 - The hull of the weekly price vectors (3 prices at once) in 3D: weeks where all 3 products sold (38 weeks), 7 distinct combinations, 5 hull vertices.
 - All three case solutions are inside the 3D price hull and every (price, demand) pair is inside its 2D hull (case 3 is tested with the true demand of model 2).
@@ -127,54 +127,60 @@ Plot: `images/data_convex_hull.png`.
 - The linear fit is misspecified (L-shaped data, price confounded with time), see the Data section.
 - In this README, "not concave" and "concave" refer to the revenue function; "convex problem" refers to maximizing a concave function over a convex set.
 
-## Project structure and team split
+## Project layout and run order
 
-The code is split into 6 parts, one per teammate. Each part is one file with one clear job. Names in the last column are slots to fill in.
+The code is split by pipeline stage. Each stage is one numbered folder, and `main.py` runs them in this order.
 
-| # | File | What it does | Owner |
-|---|------|--------------|-------|
-| 1 | `pricing/data_model.py`, `data/products.csv`, `prepare_data.py`, `fit_demand.py` | Real data (UCI Online Retail) and the fitted/assumed parameters, demand and revenue functions for the 3 cases, Hessians, feasibility check | _name_ |
-| 2 | `pricing/case1_convex.py` | Case 1: the convex model in CVXPY (DCP check, solve) | _name_ |
-| 3 | `pricing/case2_nonconvex.py` | Case 2: CVXPY refusal, SLSQP multistart, grid check | _name_ |
-| 4 | `pricing/case3_restored.py` | Case 3: tangent-line approximation, solve, validation against case 2 | _name_ |
-| 5 | `pricing/checks.py`, `pricing/data_hull.py` | Hessian eigenvalues, the concavity counterexample, convex hull of the real data | _name_ |
-| 6 | `main.py` and `pricing/plots.py` | Runner that prints the results and summary, plus the plots | _name_ |
+| Stage | Folder | What it does |
+|---|------|--------------|
+| 1 | `01_prepare_data/` | Builds `data/weekly_prices_quantities.csv` from the raw UCI `Online Retail.xlsx`: UK customers, cancellations removed, weekly list price and weekly quantity for the 3 tissue boxes |
+| 2 | `02_fit_demand/` | Fits the demand slopes from that weekly data and writes `data/products.csv`; the assumed parameters (cost, capacity, max price, cross effects, the case 2 term) are set here too |
+| 3 | `03_model/` | Loads the parameters and defines demand, revenue, Hessians and the feasibility check for the three cases. Shared by every later stage |
+| 4 | `04_case1_convex/` | Case 1: the convex model in CVXPY (DCP check, solve) |
+| 5 | `05_convexity_checks/` | Hessian eigenvalues for the three cases, and an explicit counterexample showing case 2's revenue is not concave |
+| 6 | `06_case2_nonconvex/` | Case 2: CVXPY refusal, SLSQP multistart, grid check. Also holds the maximum price sensitivity script |
+| 7 | `07_case3_restored/` | Case 3: tangent-line approximation, solve, and the validation against case 2 |
+| 8 | `08_data_hull/` | Convex hull of the real weekly points, and case 3 re-solved inside the 3D price hull |
+| 9 | `09_plots/` | The three figures in `images/` |
 
 ```
-main.py                      # run this
-pricing/
-  data_model.py              # 1
-  case1_convex.py            # 2
-  case2_nonconvex.py         # 3
-  case3_restored.py          # 4
-  checks.py                  # 5
-  data_hull.py               # 5
-  plots.py                   # 6
-data/products.csv            # 1 (fitted and assumed parameters)
-data/weekly_prices_quantities.csv  # 1 (real weekly data)
-prepare_data.py, fit_demand.py     # 1
-sensitivity_pmax.py          # 3 (max price sensitivity)
-tests/test_model.py          # plain asserts
-fit_output.txt, sensitivity_pmax_output.txt
-images/                      # plots
-run_output.txt               # console output of one run
+main.py                                       # runs stages 4 to 9 in order, prints the summary
+01_prepare_data/prepare_data.py               # 1  needs the raw UCI .xlsx
+02_fit_demand/fit_demand.py                   # 2  writes data/products.csv
+02_fit_demand/fit_output.txt                  #    fit output and the per price level table
+03_model/model.py                             # 3  parameters, demand, revenue, Hessians, feasibility
+04_case1_convex/case1_convex.py               # 4
+05_convexity_checks/checks.py                 # 5
+06_case2_nonconvex/case2_nonconvex.py         # 6
+06_case2_nonconvex/sensitivity_pmax.py        # 6  maximum price sensitivity
+06_case2_nonconvex/sensitivity_pmax_output.txt
+07_case3_restored/case3_restored.py            # 7
+08_data_hull/data_hull.py                     # 8
+09_plots/plots.py                             # 9
+data/products.csv                             # fitted and assumed parameters
+data/weekly_prices_quantities.csv             # real weekly data
+tests/test_model.py                           # plain asserts
+images/                                       # plots
+run_output.txt                                # console output of one run
 requirements.txt
 ```
 
-Parts 2 to 5, `data_hull.py` and `plots.py` import only from `data_model.py`, so each person can work on one file without touching the others. If you change a number in `data/products.csv`, rerun `python main.py` and update the results in this README.
+Every stage after 03 imports from `03_model/model.py` and from nothing else, so a stage can be changed without touching the others. `main.py` puts each stage folder on `sys.path`, which is how the stages import each other by plain module name, so run it from the repo root. If you change a number in `data/products.csv`, rerun `python main.py` and update the results in this README.
 
 The console output has one solver line ("Polishing not needed ...") printed by CVXPY with the pinned versions.
 
 ## Files
 
-- `main.py` entry point
+- `main.py` entry point, runs the stages in order
+- `01_prepare_data/` builds `data/weekly_prices_quantities.csv` from the raw UCI file
+- `02_fit_demand/` fits the slopes and writes `data/products.csv`
+- `03_model/` the shared model: parameters, demand, revenue, Hessians, feasibility
+- `04_case1_convex/` to `09_plots/` the stages of the pipeline (see above)
 - `data/products.csv` fitted and assumed parameters
 - `data/weekly_prices_quantities.csv` real weekly data (UCI Online Retail)
-- `prepare_data.py`, `fit_demand.py` build and fit the data
-- `pricing/` the 6 code parts (see above)
 - `requirements.txt` pinned versions
 - `run_output.txt` console output of one run
-- `fit_output.txt` fit, sensitivity and per price level table
-- `sensitivity_pmax.py`, `sensitivity_pmax_output.txt` maximum price sensitivity
+- `02_fit_demand/fit_output.txt` fit, sensitivity and per price level table
+- `06_case2_nonconvex/sensitivity_pmax.py`, `06_case2_nonconvex/sensitivity_pmax_output.txt` maximum price sensitivity
 - `tests/test_model.py` plain asserts
 - `images/` plots

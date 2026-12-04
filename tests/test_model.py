@@ -4,8 +4,10 @@ import sys
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from pricing.data_model import B, B3, c, hessian_1, hessian_2, hessian_3, p0, p_max, p_min, revenue_2, revenue_3
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "03_model"))
+from model import B, B3, c, hessian_1, hessian_2, hessian_3, p0, p_max, p_min, revenue_2, revenue_3
 
 assert np.all(np.linalg.eigvalsh(hessian_1()) < 0), "case 1 Hessian must be negative definite"
 assert np.all(np.linalg.eigvalsh(hessian_3()) < 0), "case 3 Hessian must be negative definite"

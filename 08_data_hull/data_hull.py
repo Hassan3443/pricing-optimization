@@ -19,9 +19,11 @@ from scipy.spatial import ConvexHull, Delaunay
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from pricing.data_model import a, B, names
+from model import a, B, names
 
-WEEKLY_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "weekly_prices_quantities.csv")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+WEEKLY_FILE = os.path.join(ROOT, "data", "weekly_prices_quantities.csv")
+IMAGES_DIR = os.path.join(ROOT, "images")
 
 
 def load_weekly(path=WEEKLY_FILE):
@@ -82,7 +84,7 @@ def price_hull_constraints():
 
 def plot_hulls(solutions):
     prices, qty, sold = load_weekly()
-    os.makedirs("images", exist_ok=True)
+    os.makedirs(IMAGES_DIR, exist_ok=True)
     fig, axes = plt.subplots(1, len(names), figsize=(15, 4.6))
     grid = np.linspace(prices.min(), prices.max(), 100)
     colors = {"case 1": "tab:blue", "case 2": "tab:red", "case 3": "tab:green"}
@@ -103,5 +105,5 @@ def plot_hulls(solutions):
     fig.suptitle("Real data: weekly price vs quantity (weeks with a sale), convex hull, and where each solution falls. "
                  "The test is weak (UCI Online Retail, UK)", fontsize=10)
     fig.tight_layout()
-    fig.savefig("images/data_convex_hull.png", dpi=140)
+    fig.savefig(os.path.join(IMAGES_DIR, "data_convex_hull.png"), dpi=140)
     plt.close(fig)

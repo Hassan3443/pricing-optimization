@@ -6,6 +6,24 @@ Polishing not needed - no active set detected at optimal point
   status=optimal  prices=[1.026 0.814 0.833]  revenue=92.87  demand=[35.707 38.341 30.039]
   active constraints: ['none'] 
 
+
+=== Convexity of the REVENUE function (Hessian) ===
+Case 1: H = -(B+B^T), constant. Eigenvalues: [-88.252 -65.623 -60.565]
+  all < 0  ->  R is strictly concave, so the problem 'max R' is convex ('min -R').
+Case 2: H(p) = -(B+B^T) + diag(6 c p) depends on p.
+  p_max is feasible: True  (demand = [26.438 12.568  8.452])
+  eigenvalues of H at p_max: [-8.432  4.793 14.295]
+  mixed signs -> indefinite at p_max. By continuity the same holds at nearby points, and points just
+  below p_max are interior and feasible (capacity slack), so H2 is not negative semidefinite on a set
+  with non-empty interior: R2 is not concave on the feasible set.
+  (Only non-concavity is claimed. Quasi-concavity is not ruled out.)
+  Explicit counterexample to concavity (all three points feasible):
+    x = [2.    1.625 1.306]  R2 = 115.263
+    y = [1.363 1.944 1.351]  R2 = 104.789
+    chord value (R2(x)+R2(y))/2 = 110.026, R2(midpoint) = 109.874
+    midpoint is 0.152 BELOW the chord, so R2 is not concave.
+Case 3: H = -(B3+B3^T), constant. Eigenvalues: [-52.962 -40.081 -31.733]
+  all < 0  ->  R3 is concave. This holds while 2 c_i p0_i < B_ii for every i (an assert checks it); it is not about p0 being near p_max.
 Case 2 objective and constraints in CVXPY:
   problem is DCP: False (failing DCP is consistent with non-convexity, it is not a proof)
   constraint 'p <= p_max' is DCP: True
@@ -27,24 +45,6 @@ Case 3 is DCP: True
 Polishing not needed - no active set detected at optimal point
   status=optimal  prices=[1.636 1.123 1.056]  revenue(model 3)=115.99  demand=[31.26  32.669 26.699]
   active constraints: ['none']
-
-=== Convexity of the REVENUE function (Hessian) ===
-Case 1: H = -(B+B^T), constant. Eigenvalues: [-88.252 -65.623 -60.565]
-  all < 0  ->  R is strictly concave, so the problem 'max R' is convex ('min -R').
-Case 2: H(p) = -(B+B^T) + diag(6 c p) depends on p.
-  p_max is feasible: True  (demand = [26.438 12.568  8.452])
-  eigenvalues of H at p_max: [-8.432  4.793 14.295]
-  mixed signs -> indefinite at p_max. By continuity the same holds at nearby points, and points just
-  below p_max are interior and feasible (capacity slack), so H2 is not negative semidefinite on a set
-  with non-empty interior: R2 is not concave on the feasible set.
-  (Only non-concavity is claimed. Quasi-concavity is not ruled out.)
-  Explicit counterexample to concavity (all three points feasible):
-    x = [2.    1.625 1.306]  R2 = 115.263
-    y = [1.363 1.944 1.351]  R2 = 104.789
-    chord value (R2(x)+R2(y))/2 = 110.026, R2(midpoint) = 109.874
-    midpoint is 0.152 BELOW the chord, so R2 is not concave.
-Case 3: H = -(B3+B3^T), constant. Eigenvalues: [-52.962 -40.081 -31.733]
-  all < 0  ->  R3 is concave. This holds while 2 c_i p0_i < B_ii for every i (an assert checks it); it is not about p0 being near p_max.
 
 === Case 3 is an approximation of case 2 ===
 Case 3 problem has the d3 >= 0 constraint, which is tighter than d2 >= 0 (d3 <= d2), and a looser capacity

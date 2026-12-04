@@ -20,7 +20,7 @@ np.set_printoptions(precision=3, suppress=True)
 # columns B_to_* : B[i][j] is the effect of the price of product j on the demand of product i.
 # Demand of product i also has a base demand a_i, a unit cost, a minimum markup, a maximum
 # price, a capacity and the case 2 quadratic term c_i.
-DATA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "products.csv")
+DATA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "products.csv")  # repo_root/data/products.csv
 
 
 def load_data(path=DATA_FILE):

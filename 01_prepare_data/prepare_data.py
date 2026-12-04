@@ -4,7 +4,8 @@ Source: Chen, D. (2015). Online Retail [Dataset]. UCI Machine Learning Repositor
 https://doi.org/10.24432/C5BW33   (https://archive.ics.uci.edu/dataset/352/online+retail)
 Real transactions of a UK online gift retailer, 01/12/2010 to 09/12/2011.
 
-Download "Online Retail.xlsx" from that page and run:  python prepare_data.py "Online Retail.xlsx"
+Download "Online Retail.xlsx" from that page and run from the repo root:
+    python 01_prepare_data/prepare_data.py "Online Retail.xlsx"
 
 Rules (fixed before looking at any fit):
   * UK customers only, cancellations (InvoiceNo starting with C) and non-positive quantity/price removed.
@@ -18,9 +19,13 @@ Rules (fixed before looking at any fit):
   * Selecting products by number of selling weeks is a selection effect (active products), and the raw file is not
     in this repo, so the selection is only reproducible from the UCI download.
 """
+import os
 import sys
 
 import pandas as pd
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_DIR = os.path.join(ROOT, "data")
 
 CODES = {"22094": "Retrospot", "22098": "Boudoir", "22097": "Swallow"}
 
@@ -40,7 +45,8 @@ def main(path):
         out[f"price_{name}"] = price.values
         out[f"qty_{name}"] = qty.astype(int).values
         out[f"sold_{name}"] = (qty.values > 0).astype(int)
-    out.to_csv("data/weekly_prices_quantities.csv", index=False)
+    target = os.path.join(DATA_DIR, "weekly_prices_quantities.csv")
+    out.to_csv(target, index=False)
     print(out.shape, "rows written to data/weekly_prices_quantities.csv")
 
 

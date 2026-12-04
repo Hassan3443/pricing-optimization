@@ -6,10 +6,12 @@ import numpy as np
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from pricing.data_model import (B, c, demand_1, demand_2, demand_3, feasible, names, p_max, p_min, revenue_1, revenue_2, revenue_3)
+from model import (B, c, demand_1, demand_2, demand_3, feasible, names, p_max, p_min, revenue_1, revenue_2, revenue_3)
 
 
-os.makedirs("images", exist_ok=True)
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+IMAGES_DIR = os.path.join(ROOT, "images")
+os.makedirs(IMAGES_DIR, exist_ok=True)
 
 
 # ---------------------------------------------------------------- plots
@@ -74,7 +76,7 @@ def make_plots(p1, p2, p3, cx, cy):
     fig.suptitle(f"Revenue vs price of {names[i]}. Same slice in all panels: {names[others[0]]} = {base[others[0]]:.2f}, "
                  f"{names[others[1]]} = {base[others[1]]:.2f}. Grey = infeasible (capacity or demand >= 0). Demand fitted from real data (UCI Online Retail).", fontsize=10)
     fig.tight_layout()
-    fig.savefig("images/price_vs_revenue_3cases.png", dpi=140)
+    fig.savefig(os.path.join(IMAGES_DIR, "price_vs_revenue_3cases.png"), dpi=140)
     plt.close(fig)
 
     # case 2 vs case 3 on the same slice, and the concavity counterexample
@@ -117,5 +119,5 @@ def make_plots(p1, p2, p3, cx, cy):
     ax3.grid(alpha=0.3)
     ax3.legend(fontsize=8)
     fig.tight_layout()
-    fig.savefig("images/case2_vs_case3_and_counterexample.png", dpi=140)
+    fig.savefig(os.path.join(IMAGES_DIR, "case2_vs_case3_and_counterexample.png"), dpi=140)
     plt.close(fig)

@@ -1,7 +1,7 @@
 """Case 3: convex approximation of case 2 (tangent line), and its validation."""
 import cvxpy as cp
 import numpy as np
-from pricing.data_model import (B3, B3_sym, a3, c, capacity, demand_2, p0, p_max, p_min, revenue_2, revenue_3)
+from model import (B3, B3_sym, a3, c, capacity, demand_2, p0, p_max, p_min, revenue_2, revenue_3)
 
 
 # ---------------------------------------------------------------- case 3: restored convex (approximation)

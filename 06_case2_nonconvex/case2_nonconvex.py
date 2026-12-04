@@ -3,7 +3,7 @@ from scipy.optimize import minimize
 import cvxpy as cp
 import numpy as np
 import warnings
-from pricing.data_model import (B, a, c, capacity, demand_2, feasible, p_max, p_min, revenue_2)
+from model import (B, a, c, capacity, demand_2, feasible, p_max, p_min, revenue_2)
 
 
 # ---------------------------------------------------------------- case 2: non-convex

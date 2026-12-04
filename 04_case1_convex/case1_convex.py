@@ -1,6 +1,6 @@
 """Case 1: the original model, solved with CVXPY (convex problem)."""
 import cvxpy as cp
-from pricing.data_model import (B, B_sym, a, capacity, p_max, p_min)
+from model import (B, B_sym, a, capacity, p_max, p_min)
 
 
 # ---------------------------------------------------------------- case 1: convex model in CVXPY

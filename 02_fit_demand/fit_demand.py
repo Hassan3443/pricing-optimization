@@ -1,6 +1,6 @@
 """Fit the demand parameters from the real weekly data and write data/products.csv.
 
-Run:  python fit_demand.py | tee fit_output.txt   (reads data/weekly_prices_quantities.csv, see prepare_data.py)
+Run from the repo root:  python 02_fit_demand/fit_demand.py | tee 02_fit_demand/fit_output.txt   (reads data/weekly_prices_quantities.csv, see prepare_data.py)
 
 FROM THE DATA (real):
   a_i, B_ii : ordinary least squares of weekly quantity on weekly list price, one line per product,
@@ -21,8 +21,13 @@ ASSUMED (not identifiable or not in the data):
               c_i = k_i * B_ii / max_price with k = 0.40, 0.35, 0.30. Demand stays non-increasing in the
               own price (k < 0.5), and the Hessian is not negative semidefinite at max price (checked by main.py).
 """
+import os
+
 import numpy as np
 import pandas as pd
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_DIR = os.path.join(ROOT, "data")
 
 NAMES = ["Retrospot", "Boudoir", "Swallow"]
 CODES = {"Retrospot": "22094", "Boudoir": "22098", "Swallow": "22097"}
@@ -31,7 +36,7 @@ K = {"Retrospot": 0.40, "Boudoir": 0.35, "Swallow": 0.30}
 
 
 def main():
-    d = pd.read_csv("data/weekly_prices_quantities.csv")
+    d = pd.read_csv(os.path.join(DATA_DIR, "weekly_prices_quantities.csv"))
     rows, fit = [], {}
     print("Fit on all 53 weeks (price in imputed weeks is carried forward):")
     for n in NAMES:
@@ -61,7 +66,7 @@ def main():
         for m in NAMES:
             row[f"B_to_{m}"] = f["b"] if m == n else round(CROSS_SHARE * f["b"], 3)
         rows.append(row)
-    pd.DataFrame(rows).to_csv("data/products.csv", index=False)
+    pd.DataFrame(rows).to_csv(os.path.join(DATA_DIR, "products.csv"), index=False)
     print(pd.DataFrame(rows).to_string(index=False))
 
 

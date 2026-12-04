@@ -1,6 +1,6 @@
 """Convexity checks: Hessian eigenvalues and an explicit concavity counterexample for case 2."""
 import numpy as np
-from pricing.data_model import (demand_2, feasible, hessian_1, hessian_2, hessian_3, p_max, p_min, revenue_2)
+from model import (demand_2, feasible, hessian_1, hessian_2, hessian_3, p_max, p_min, revenue_2)
 
 
 # ---------------------------------------------------------------- convexity checks
@@ -19,7 +19,7 @@ def find_concavity_counterexample(n=200000, seed=1):
     return best
 
 
-def check_convexity(p2):
+def check_convexity():
     print("\n=== Convexity of the REVENUE function (Hessian) ===")
     print("Case 1: H = -(B+B^T), constant. Eigenvalues:", np.linalg.eigvalsh(hessian_1()))
     print("  all < 0  ->  R is strictly concave, so the problem 'max R' is convex ('min -R').")
