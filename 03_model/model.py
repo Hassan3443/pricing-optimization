@@ -1,4 +1,4 @@
-"""Data and model (member 1): loads the data, demand and revenue functions, Hessians, feasibility.
+"""Data and model: loads the data, demand and revenue functions, Hessians, feasibility.
 
 The demand slopes come from real weekly data (UCI Online Retail), fitted by fit_demand.py.
 Cost, capacity, max price, cross effects and the case 2 term are assumptions. See README.

@@ -167,7 +167,7 @@ requirements.txt
 
 Every stage after 03 imports from `03_model/model.py` and from nothing else, so a stage can be changed without touching the others. `main.py` puts each stage folder on `sys.path`, which is how the stages import each other by plain module name, so run it from the repo root. If you change a number in `data/products.csv`, rerun `python main.py` and update the results in this README.
 
-The console output has one solver line ("Polishing not needed ...") printed by CVXPY with the pinned versions.
+The console output has a few solver lines ("Polishing not needed ...") printed by CVXPY with the pinned versions. A full run takes about 20 seconds. Checked with Python 3.10 and the pinned versions.
 
 ## Files
 
