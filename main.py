@@ -19,7 +19,6 @@ Demand slopes are fitted from it. Cost, capacity, max price, cross effects and t
 """
 import os
 import sys
-
 import numpy as np
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -28,13 +27,13 @@ STAGES = ["03_model", "04_case1_convex", "05_convexity_checks", "06_case2_noncon
 for stage in reversed(STAGES):            # one entry per stage folder, so each stage imports its neighbours by name
     sys.path.insert(0, os.path.join(ROOT, stage))
 
-from model import active_constraints, demand_1, demand_2, demand_3  # noqa: E402
-from case1_convex import solve_case1  # noqa: E402
-from checks import check_convexity  # noqa: E402
-from case2_nonconvex import try_case2_in_cvxpy, solve_case2_multistart, grid_check_case2  # noqa: E402
-from case3_restored import solve_case3, validate_case3  # noqa: E402
-from data_hull import hull_analysis, plot_hulls  # noqa: E402
-from plots import make_plots  # noqa: E402
+from model import active_constraints, demand_1, demand_2, demand_3  
+from case1_convex import solve_case1  
+from checks import check_convexity 
+from case2_nonconvex import try_case2_in_cvxpy, solve_case2_multistart, grid_check_case2 
+from case3_restored import solve_case3, validate_case3  
+from data_hull import hull_analysis, plot_hulls
+from plots import make_plots 
 
 
 def main():
@@ -52,11 +51,17 @@ def main():
     try_case2_in_cvxpy()
     found, n_fail = solve_case2_multistart()
     r2, p2 = found[0]
-    spread = max(np.max(np.abs(x - p2)) for _, x in found)
+    max_diff = 0.0
+    for _, prices_run in found:
+        diff = np.max(np.abs(prices_run - p2))
+        if diff > max_diff:
+            max_diff = diff
+            
     print(f"  SLSQP multistart: {len(found)} feasible converged runs, {n_fail} rejected")
-    print(f"  best revenue={r2:.2f} at prices={p2}; largest price difference between runs = {spread:.3f}")
+    print(f"  best revenue={r2:.2f} at prices={p2}; largest price difference between runs = {max_diff:.3f}")
     print(f"  demand at best point={demand_2(p2)}  (d >= 0 is slack: {bool(np.all(demand_2(p2) > 1e-3))})")
     print("  active constraints:", active_constraints(p2, demand_2))
+    
     rg, pg = grid_check_case2()
     print(f"  grid check (61^3 points): best revenue={rg:.2f} at prices={pg}\n")
 
@@ -68,12 +73,19 @@ def main():
 
     # 08_data_hull
     # case 3 is judged in the TRUE model (demand_2), as validate_case3 does
-    sols = {"case 1": (p1, demand_1(p1)), "case 2": (p2, demand_2(p2)), "case 3": (p3, demand_2(p3))}
+    sols = {"case 1": (p1, demand_1(p1)), 
+            "case 2": (p2, demand_2(p2)), 
+            "case 3": (p3, demand_2(p3))}
     hA, hb = hull_analysis(sols)
     p3h, r3h, s3h = solve_case3(hA, hb)
+    same_prices = bool(np.allclose(p3h, p3, atol=1e-3))
+    if same_prices:
+        hull_status = "INACTIVE."
+    else:
+        hull_status = "ACTIVE."
     print(f"  Case 3 re-solved inside the 3D price hull (convex trust region): status={s3h} prices={p3h.round(3)} model revenue={r3h:.2f}")
-    print(f"  Same prices as without the hull: {bool(np.allclose(p3h, p3, atol=1e-3))}. The hull constraint is " + ("INACTIVE." if np.allclose(p3h, p3, atol=1e-3) else "ACTIVE."))
-
+    print(f"  Same prices as without the hull: {same_prices}. The hull constraint is {hull_status}")
+    
     # 09_plots
     make_plots(p1, p2, p3, cx, cy)
     plot_hulls(sols)
