@@ -1,14 +1,3 @@
-"""Convex hull analysis of the real data points.
-
-Two hulls, both built from the real weekly observations in data/weekly_prices_quantities.csv:
-  * per product, the hull of the (price, weekly quantity) points in 2D;
-  * the hull of the weekly price vectors (3 prices at once) in 3D.
-Only weeks WITH a sale are used (in the other weeks the price is imputed, see prepare_data.py).
-HONEST NOTE: this test is weak. The data has only 3 to 4 price levels and the 2D hulls are wide (quantity up to about
-400 per week in a few weeks) and include points with very small quantities, so almost any solution lands inside.
-It shows the model solution is not far outside the observed price range. It is NOT a validation of the demand model.
-The 3D price hull is used in main.py as an optional convex trust region (linear constraints) for case 3.
-"""
 import csv
 import os
 import matplotlib
@@ -40,14 +29,14 @@ def load_weekly(path=WEEKLY_FILE):
 
     return np.array(prices), np.array(qty), np.array(sold, dtype=bool)
 
+
 def inside_hull(points, query, tol=1e-9):
-    """True if `query` lies in the convex hull of `points` (Delaunay triangulation of the hull vertices)."""
     hull = ConvexHull(points)
     tri = Delaunay(points[hull.vertices])
     return bool(tri.find_simplex(query, tol=tol) >= 0)
 
+
 def hull_2d(prices, qty, i, sold=None):
-    """Build the 2D convex hull of distinct (price, quantity) points for product i."""
     if sold is None:
         mask = np.ones(len(prices), dtype=bool)
     else:
@@ -57,12 +46,12 @@ def hull_2d(prices, qty, i, sold=None):
     unique_pts = np.unique(points, axis=0)
     return unique_pts, ConvexHull(unique_pts)
 
+
 def hull_analysis(solutions):
-    """solutions: {label: (price vector, demand vector)}. Prints the hull facts and the inside/outside checks."""
     prices, qty, sold = load_weekly()
     print("\n=== Convex hull of the real data points ===")
     print(f"Data: {len(prices)} weekly observations (UCI Online Retail, UK, tissue boxes). 2D hulls use weeks with a sale only,")
-    print("  distinct points. The test is weak (see the module note): the 2D hulls are wide and contain near-zero quantities.")
+    print("  distinct points. The test is weak: the 2D hulls are wide and contain near-zero quantities.")
     for i, n in enumerate(names):
         pts, h = hull_2d(prices, qty, i, sold)
         mask = sold[:, i]
@@ -77,7 +66,6 @@ def hull_analysis(solutions):
             f"qty {q_min_obs:.0f} to {q_max_obs:.0f}"
         )
 
-    # 3D price hull using weeks where all 3 products had sales
     all_sold = sold.all(axis=1)
     unique_prices = np.unique(prices[all_sold], axis=0)
     hull_3d = ConvexHull(unique_prices)
@@ -98,15 +86,15 @@ def hull_analysis(solutions):
 
     return price_hull_constraints()
 
+
 def price_hull_constraints():
-    """Linear constraints A p + b <= 0 describing the 3D hull of weekly price vectors (weeks where all 3 sold)."""
     prices, _, sold = load_weekly()
     unique_prices = np.unique(prices[sold.all(axis=1)], axis=0)
     eq = ConvexHull(unique_prices).equations
     return eq[:, :3], eq[:, 3]
 
+
 def plot_hulls(solutions):
-    """Plot 2D (price, quantity) convex hulls and model solutions for each product."""
     prices, qty, sold = load_weekly()
     os.makedirs(IMAGES_DIR, exist_ok=True)
 
@@ -119,7 +107,6 @@ def plot_hulls(solutions):
         n = names[i]
         pts, h = hull_2d(prices, qty, i, sold)
 
-        # Scatter real selling weeks
         ax.scatter(
             prices[sold[:, i], i],
             qty[sold[:, i], i],
@@ -129,16 +116,13 @@ def plot_hulls(solutions):
             label="weeks with a sale (real)",
         )
 
-        # Close the polygon loop for plotting the convex hull
         loop_indices = np.append(h.vertices, h.vertices[0])
         ring = pts[loop_indices]
         ax.fill(ring[:, 0], ring[:, 1], color="tab:orange", alpha=0.12)
         ax.plot(ring[:, 0], ring[:, 1], color="tab:orange", lw=1.8, label="convex hull")
 
-        # Plot fitted linear demand curve
         ax.plot(price_grid, a[i] - B[i, i] * price_grid, "k--", lw=1.2, label="fitted line (own price)")
 
-        # Plot optimal solutions for all 3 cases
         for label, (p, d) in solutions.items():
             ax.plot(p[i], d[i], "o", ms=8, color=colors[label], label=f"{label} solution")
 
