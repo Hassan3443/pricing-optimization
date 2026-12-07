@@ -117,6 +117,8 @@ def active_constraints(p, demand_fn, tol=1e-3):
     for i in range(len(names)):
         if abs(d[i] - capacity[i]) < tol:
             out.append(f"capacity {names[i]}")
+        if abs(d[i]) < tol:
+            out.append(f"zero demand {names[i]}")
         if abs(p[i] - p_min[i]) < tol:
             out.append(f"min price {names[i]}")
         if abs(p[i] - p_max[i]) < tol:

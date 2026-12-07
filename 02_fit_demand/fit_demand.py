@@ -47,7 +47,7 @@ def main():
     corr_matrix = d[[f"price_{n}" for n in PRODUCTS]].corr().to_numpy()
     corr_parts = []
     for i in range(3):
-        for j in range(i + 1, 3):
+        for j in range(i + 1, 3): # El +1 to avoid duplicates and self-correlation
             corr_parts.append(f"{PRODUCTS[i]}-{PRODUCTS[j]} {corr_matrix[i, j]:.2f}")
     print("Correlation between the weekly prices:", ", ".join(corr_parts))
 

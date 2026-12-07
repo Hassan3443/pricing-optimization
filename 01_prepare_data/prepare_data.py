@@ -23,11 +23,11 @@ def main(path):
     df = df[(~df["InvoiceNo"].astype(str).str.startswith("C")) & (df["Quantity"] > 0)
             & (df["UnitPrice"] > 0) & (df["Country"] == "United Kingdom")]
     df["week"] = df["InvoiceDate"].dt.to_period("W")
-    weeks = sorted(df["week"].unique())
+    weeks = sorted(df["week"].unique()) #from oldest to newest
     out = pd.DataFrame({"week_start": [str(w.start_time.date()) for w in weeks]})
     for code, name in CODES.items():
         x = df[df["StockCode"] == code]
-        weekly_price = x.groupby("week")["UnitPrice"].agg(lambda v: v.mode().iloc[0]).reindex(weeks).ffill().bfill()
+        weekly_price = x.groupby("week")["UnitPrice"].agg(lambda v: v.mode().iloc[0]).reindex(weeks).ffill().bfill() #mode sorted ascendingly, we take the first one = the lowest price
         weekly_qty = x.groupby("week")["Quantity"].sum().reindex(weeks).fillna(0)
         out[f"price_{name}"] = weekly_price.values
         out[f"qty_{name}"] = weekly_qty.astype(int).values
