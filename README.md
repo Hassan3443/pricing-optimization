@@ -1,9 +1,6 @@
-# Pricing Optimization with CVXPY
+ Pricing Optimization with CVXPY
 
-Project 1 ("Pricing Optimization") from the convex optimization project ideas.
-We choose prices for 3 products to maximize revenue, check when that problem is convex, break convexity on purpose, then get a convex model back (as an approximation). The demand model is fitted from a real retail dataset.
-
-## Data: what is real and what is assumed
+ Data: what is real and what is assumed
 
 **Real data.** UCI "Online Retail" dataset: real transactions of a UK online gift retailer, 01/12/2010 to 09/12/2011 (541,909 rows).
 Chen, D. (2015). Online Retail [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5BW33 (page: https://archive.ics.uci.edu/dataset/352/online+retail). License: CC BY 4.0 (stated on the UCI page, checked 27 Nov 2026), so cite it as above. The raw 23 MB file is not in this repo.
